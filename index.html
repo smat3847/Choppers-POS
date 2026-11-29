@@ -1553,7 +1553,7 @@ function thermalBody(b){
  const line=(k,v)=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:2mm;font-weight:400;font-size:${body}mm;line-height:1.2"><span>${esc(k)}</span><span style="white-space:nowrap">${esc(v)}</span></div>`;
  const pts=m.loyalty.length?`<div style="margin-top:1.5mm;padding:1mm 2mm;background:#000;color:#fff;border-radius:1mm;font-size:${small}mm;font-weight:400;text-align:center">${m.loyalty.map(([k,v])=>esc(k)+': '+esc(v)).join(' &nbsp;|&nbsp; ')}</div>`:'';
 
- const pw=p; const padX=p==58?'3.5mm 4mm 3mm 4mm':'2mm 6mm 3mm 6mm'; /* full paper width with safe side margins (left 6mm / right 8mm on 80mm) so nothing is clipped */
+ const pw=p; const padX=p==58?'3.5mm 2.5mm 3mm 2.5mm':'2mm 3.5mm 3mm 3.5mm'; /* full paper width with safe side margins (left 6mm / right 8mm on 80mm) so nothing is clipped */
  return `<style>@page{margin:0;size:${p}mm auto}</style><div class="tbill" style="width:${pw}mm;margin:0;box-sizing:border-box;padding:${padX};background:#fff;color:#000;${SANS};font-size:${body}mm;line-height:1.2;-webkit-print-color-adjust:exact;print-color-adjust:exact">`+
   `<div style="text-align:center;padding-bottom:0.8mm">`+
   `<img src="data:image/jpeg;base64,${SHOP_LOGO_B64}" alt="${esc(bTitle)}" style="display:block;width:${p==58?28:36}mm;max-width:92%;height:auto;margin:0 auto 0.8mm">`+
