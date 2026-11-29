@@ -1531,18 +1531,18 @@ function escpos(b){
 function thermalBody(b){
  const m=billModel(b),p=m.paper;
  // Sizes tuned for 203 DPI thermal heads: regular weight, but never below ~2.8mm so thin strokes stay legible
- const small=p==58?2.4:2.6;
- const body=p==58?2.7:3.0;
- const totFs=p==58?4.2:5.0;
- const qr=p==58?20:22;
+ const small=p==58?2.6:3.0;
+ const body=p==58?3.0:3.5;
+ const totFs=p==58?4.6:5.8;
+ const qr=p==58?22:26;
 
  const rawBrand=String(m.name||'CHOPPERS MENS WEAR').trim();
  let bTitle=rawBrand,bSubtitle='';
  const bMatch=rawBrand.match(/^(.*?)\s+(MEN'?S\s*WEAR)$/i);
  if(bMatch){bTitle=bMatch[1];bSubtitle=bMatch[2];}
  const titleFs=p==58?5.8:7.6;
- const subFs=p==58?2.4:2.8;
- const addrFs=p==58?2.3:2.5;
+ const subFs=p==58?2.6:3.2;
+ const addrFs=p==58?2.5:2.9;
 
  // Use Arial & Segoe UI with bold weights for maximum thermal pin heat transfer
  const SANS="font-family:Arial,Helvetica,'Segoe UI',Roboto,-apple-system,sans-serif;-webkit-font-smoothing:antialiased";
@@ -1556,7 +1556,7 @@ function thermalBody(b){
  const pw=p; const padX=p==58?'3.5mm 2.5mm 3mm 2.5mm':'2mm 3.5mm 3mm 3.5mm'; /* full paper width with safe side margins (left 6mm / right 8mm on 80mm) so nothing is clipped */
  return `<style>@page{margin:0;size:${p}mm auto}</style><div class="tbill" style="width:${pw}mm;margin:0;box-sizing:border-box;padding:${padX};background:#fff;color:#000;${SANS};font-size:${body}mm;line-height:1.2;-webkit-print-color-adjust:exact;print-color-adjust:exact">`+
   `<div style="text-align:center;padding-bottom:0.8mm">`+
-  `<img src="data:image/jpeg;base64,${SHOP_LOGO_B64}" alt="${esc(bTitle)}" style="display:block;width:${p==58?40:58}mm;max-width:100%;height:auto;margin:0 auto 0.8mm">`+
+  `<img src="data:image/jpeg;base64,${SHOP_LOGO_B64}" alt="${esc(bTitle)}" style="display:block;width:${p==58?44:64}mm;max-width:100%;height:auto;margin:0 auto 0.8mm">`+
   (bSubtitle?`<div style="font-weight:400;font-size:${subFs}mm;letter-spacing:0.4em;margin-top:0.8mm;text-transform:uppercase">${esc(bSubtitle)}</div>`:'')+
   `<div style="margin-top:1mm;font-size:${addrFs}mm;line-height:1.2;font-weight:400;color:#000">`+
   m.addr.map(t=>`<div style="overflow-wrap:anywhere">${esc(t)}</div>`).join('')+
