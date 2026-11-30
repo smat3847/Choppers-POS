@@ -1419,6 +1419,20 @@ async function printInvoice(b){
   const ok=await writeBytesToPort(rPort,escpos(b));
   if(ok){toast('Receipt printed silently ⚡');return}
  }
+ /* phones/tablets: the in-page print() is ignored by some mobile browsers (e.g. Chrome on iPhone), so open the bill on its own page
+    with a Print button; the browser menu > Share/Print also works from there */
+ if(!('serial' in navigator)&&window.matchMedia&&matchMedia('(pointer:coarse)').matches){
+  try{
+   const html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Receipt '+esc(b.inv)+'</title>'+
+    '<style>body{margin:0;background:#fff;font-family:Arial,sans-serif}.bar{display:flex;gap:10px;padding:10px;position:sticky;top:0;background:#fff;border-bottom:1px solid #ccc}.bar button{flex:1;font-size:18px;padding:12px;border:1px solid #000;background:#000;color:#fff;border-radius:8px}.bar button.g{background:#fff;color:#000}.wrap{display:flex;justify-content:center;padding:10px 0}@media print{.bar{display:none}.wrap{padding:0;display:block}}</style></head><body>'+
+    '<div class="bar"><button onclick="window.print()">Print</button><button class="g" onclick="window.close()">Close</button></div><div class="wrap">'+thermalBody(b)+'</div>'+
+    '<script>setTimeout(function(){try{window.print()}catch(e){}},500)<\/script></body></html>';
+   const url=URL.createObjectURL(new Blob([html],{type:'text/html'}));
+   const w=window.open(url,'_blank');
+   if(w){setTimeout(()=>URL.revokeObjectURL(url),120000);return}
+   toast('Allow pop-ups for this site, then tap Print again');
+  }catch(e){console.warn('mobile print page failed',e)}
+ }
  try{window.print()}catch(e){toast('Print error: '+(e.message||e))}
 }
 async function printSilentLabels(items,sizeKey){
