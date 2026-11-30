@@ -263,6 +263,7 @@ body[data-tab="bill"] #p-bill #itemsCard .ci>div:nth-child(4){min-width:auto!imp
  <div class="row"><div><label>Address</label><input id="sAddr" aria-label="Shop address"></div><div><label>GST number</label><input id="sGst" aria-label="GST number"></div></div>
  <div class="row"><div><label>Thermal paper</label><select id="sPaper" aria-label="Receipt paper width"><option value="58">58 mm</option><option value="80">80 mm</option></select></div>
  <div><label>Cashier name (this device)</label><input id="sCash" aria-label="Cashier name"></div></div>
+ <div class="row"><div><label>Bill position shift (mm, this device)</label><input id="sShift" type="number" step="0.5" min="-8" max="8" value="0" inputmode="decimal" aria-label="Bill position shift in millimetres. Positive moves the print right, negative moves it left"></div><div style="align-self:end;color:var(--mu);font-size:11px;padding-bottom:8px">0 = centred. If the left margin is bigger than the right, enter a negative number (e.g. -2); if the right is bigger, enter a positive number.</div></div>
 <div style="margin:10px 0 14px;padding:12px;border:1px solid var(--bd);border-radius:8px;background:color-mix(in srgb,var(--tx) 2.5%,transparent)">
  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap">
   <b style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mu)">Silent One-Tap Printers (No Dialog)</b>
@@ -1567,8 +1568,8 @@ function thermalBody(b){
  const line=(k,v)=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:2mm;font-weight:400;font-size:${body}mm;line-height:1.2"><span>${esc(k)}</span><span style="white-space:nowrap">${esc(v)}</span></div>`;
  const pts=m.loyalty.length?`<div style="margin-top:1.5mm;padding:1mm 2mm;background:#000;color:#fff;border-radius:1mm;font-size:${small}mm;font-weight:400;text-align:center">${m.loyalty.map(([k,v])=>esc(k)+': '+esc(v)).join(' &nbsp;|&nbsp; ')}</div>`:'';
 
- const pw=p; const padX=p==58?'3.5mm 2.5mm 3mm 2.5mm':'2mm 3.5mm 3mm 3.5mm'; /* full paper width with safe side margins (left 6mm / right 8mm on 80mm) so nothing is clipped */
- return `<style>@page{margin:0;size:${p}mm auto}</style><div class="tbill" style="width:${pw}mm;margin:0;box-sizing:border-box;padding:${padX};background:#fff;color:#000;${SANS};font-size:${body}mm;line-height:1.2;-webkit-print-color-adjust:exact;print-color-adjust:exact">`+
+ const pw=p; const sh=Math.max(-8,Math.min(8,+lsGet('cmw-bill-shift')||0)); const side=p==58?2.5:3; const padX='1mm '+Math.max(0,side-sh)+'mm 3mm '+Math.max(0,side+sh)+'mm'; /* equal side margins; the shift setting compensates for a printer that prints off-centre */ /* full paper width with safe side margins (left 6mm / right 8mm on 80mm) so nothing is clipped */
+ return `<style>@page{margin:0;size:${p}mm auto}</style><div class="tbill" style="width:${pw}mm;margin:0;box-sizing:border-box;padding:${padX};background:#fff;color:#000;${SANS};font-size:${body}mm;line-height:1.2;-webkit-print-color-adjust:exact;print-color-adjust:exact"><div style="border:0.35mm solid #000;border-radius:1.2mm;padding:2mm 1.8mm 3mm;box-sizing:border-box">`+
   `<div style="text-align:center;padding-bottom:0.8mm">`+
   `<div style="font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif;font-weight:700;-webkit-text-stroke:0.2mm #000;font-size:${p==58?7:9.5}mm;line-height:1;letter-spacing:0.2em;padding-left:0.2em;text-transform:uppercase;margin:0 auto 0.8mm;white-space:nowrap">${esc(bTitle)}</div>`+
   (bSubtitle?`<div style="font-weight:400;font-size:${subFs}mm;letter-spacing:0.4em;margin-top:0.8mm;text-transform:uppercase">${esc(bSubtitle)}</div>`:'')+
@@ -1584,7 +1585,7 @@ function thermalBody(b){
   `<div style="margin-top:1.5mm;font-size:${body}mm;font-weight:400">${m.paid.map(([k,v])=>esc(k)+' '+esc(v)).join(' · ')}</div>`+pts+
   `<div style="display:flex;align-items:center;gap:3mm;margin-top:2mm"><svg viewBox="0 0 33 33" style="width:${qr}mm;height:${qr}mm;flex:none;display:block;shape-rendering:crispEdges"><path fill="#000" stroke="#000" stroke-width="0.08" d="${WA_QR_PATH}"/></svg><div style="font-size:${small}mm;min-width:0;line-height:1.3"><div style="font-weight:400">${esc(m.join[0].replace(/\*/g,'').trim())}</div><div style="font-weight:400">${esc(m.join[1])}</div><div style="font-weight:400">${esc(m.join[2])}</div></div></div>`+
   (m.note?`<div style="margin-top:1.5mm;font-size:${small}mm;text-align:center;font-weight:400">${esc(m.note)}</div>`:'')+
-  `<div style="margin-top:1.5mm;font-size:${small}mm;text-align:center;font-weight:400">Thank you for shopping with us</div></div>`;
+  `<div style="margin-top:1.5mm;font-size:${small}mm;text-align:center;font-weight:400">Thank you for shopping with us</div></div></div>`;
 }
 function showReceipt(b){
  S.lastBillPrinted=b;
@@ -1734,6 +1735,7 @@ $('sb').onclick=async e=>{
  const tr=e.target.closest&&e.target.closest('tr[data-b]');if(!tr)return;const b=SALES.rows.find(x=>x.id===tr.dataset.b);if(b)showReceipt(b)};
 
 /* settings */
+if($('sShift')){$('sShift').value=lsGet('cmw-bill-shift')||'0';$('sShift').oninput=()=>lsSet('cmw-bill-shift',String(+$('sShift').value||0))}
 const sm={sName:'name',sPhone:'phone',sAddr:'addr',sGst:'gst',sPaper:'paper',sNote:'note'};
 function updatePermanenceDisplay(){
  const qEl=$('queueStatus');if(qEl)qEl.textContent=syncQueue.length?`${syncQueue.length} bill${syncQueue.length>1?'s':''} pending`:'0 bills pending';
