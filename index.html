@@ -1411,10 +1411,20 @@ function tsplLabels(items,sizeKey){
  }
  return new TextEncoder().encode(out.join('\r\n')+'\r\n');
 }
+/* Chrome ignores "size: 80mm auto" and falls back to a Letter/A4 page, so the driver gets the wrong paper length and can error out or feed extra paper.
+   Measure the bill and give the page its exact height instead. */
+function fitThermalPage(pa,p){
+ try{
+  const st=pa.querySelector('#pgsz'),el=pa.querySelector('.tbill');if(!st||!el)return;
+  const o=pa.style.cssText;pa.style.cssText='display:block;position:absolute;left:-9999px;top:0;visibility:hidden';
+  const h=Math.ceil(el.getBoundingClientRect().height*25.4/96)+2;pa.style.cssText=o;
+  st.textContent='@page{margin:0;size:'+p+'mm '+h+'mm}';
+ }catch(e){}
+}
 async function printInvoice(b){
  S.lastBillPrinted=b;
  const pa=$('printArea');
- if(pa)pa.innerHTML=thermalBody(b);
+ if(pa){pa.innerHTML=thermalBody(b);fitThermalPage(pa,S.cfg.paper==58?58:80)}
  const rPort=getSavedPrinterPort('receipt');
  if(rPort){
   const ok=await writeBytesToPort(rPort,escpos(b));
@@ -1427,7 +1437,7 @@ async function printInvoice(b){
    const html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Receipt '+esc(b.inv)+'</title>'+
     '<style>body{margin:0;background:#fff;font-family:Arial,sans-serif}.bar{display:flex;gap:10px;padding:10px;position:sticky;top:0;background:#fff;border-bottom:1px solid #ccc}.bar button{flex:1;font-size:18px;padding:12px;border:1px solid #000;background:#000;color:#fff;border-radius:8px}.bar button.g{background:#fff;color:#000}.wrap{display:flex;justify-content:center;padding:10px 0}@media print{.bar{display:none}.wrap{padding:0;display:block}}</style></head><body>'+
     '<div class="bar"><button onclick="window.print()">Print</button><button class="g" onclick="window.close()">Close</button></div><div class="wrap">'+thermalBody(b)+'</div>'+
-    '<script>setTimeout(function(){try{window.print()}catch(e){}},500)<\/script></body></html>';
+    '<script>setTimeout(function(){try{var s=document.getElementById("pgsz"),t=document.querySelector(".tbill");if(s&&t){var h=Math.ceil(t.getBoundingClientRect().height*25.4/96)+2;s.textContent="@page{margin:0;size:"+Math.round(t.getBoundingClientRect().width*25.4/96)+"mm "+h+"mm}"}window.print()}catch(e){}},500)<\/script></body></html>';
    const url=URL.createObjectURL(new Blob([html],{type:'text/html'}));
    const w=window.open(url,'_blank');
    if(w){setTimeout(()=>URL.revokeObjectURL(url),120000);return}
@@ -1543,7 +1553,7 @@ function escpos(b){
  add([0x1b,0x64,4,0x1d,0x56,0x42,0]);return new Uint8Array(bytes)}
 /* printed thermal bill: the modern layout. The shop name leads in bold, a small TAX INVOICE line, labelled details,
    item names with amounts on the right, a clear total, the loyalty points in a black band, and the QR beside its invitation. */
-function thermalBody(b){
+function thermalBody(b,noPage){
  const m=billModel(b),p=m.paper;
  // Sizes tuned for 203 DPI thermal heads: regular weight, but never below ~2.8mm so thin strokes stay legible
  const small=p==58?2.6:3.0;
@@ -1569,7 +1579,7 @@ function thermalBody(b){
  const pts=m.loyalty.length?`<div style="margin-top:1.5mm;padding:1mm 2mm;background:#000;color:#fff;border-radius:1mm;font-size:${small}mm;font-weight:400;text-align:center">${m.loyalty.map(([k,v])=>esc(k)+': '+esc(v)).join(' &nbsp;|&nbsp; ')}</div>`:'';
 
  const pw=p; const sh=Math.max(-8,Math.min(8,+lsGet('cmw-bill-shift')||0)); const side=p==58?2.5:3; const padX='1mm '+Math.max(0,side-sh)+'mm 3mm '+Math.max(0,side+sh)+'mm'; /* equal side margins; the shift setting compensates for a printer that prints off-centre */ /* full paper width with safe side margins (left 6mm / right 8mm on 80mm) so nothing is clipped */
- return `<style>@page{margin:0;size:${p}mm auto}</style><div class="tbill" style="width:${pw}mm;margin:0;box-sizing:border-box;padding:${padX};background:#fff;color:#000;${SANS};font-size:${body}mm;line-height:1.2;-webkit-print-color-adjust:exact;print-color-adjust:exact"><div style="padding:1mm 1.8mm 2mm;box-sizing:border-box">`+
+ return (noPage?'':`<style id="pgsz">@page{margin:0;size:${p}mm auto}</style>`)+`<div class="tbill" style="width:${pw}mm;margin:0;box-sizing:border-box;padding:${padX};background:#fff;color:#000;${SANS};font-size:${body}mm;line-height:1.2;-webkit-print-color-adjust:exact;print-color-adjust:exact"><div style="padding:1mm 1.8mm 2mm;box-sizing:border-box">`+
   `<div style="text-align:center;padding-bottom:0.8mm">`+
   `<div style="font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif;font-weight:600;-webkit-text-stroke:0.12mm #000;font-size:${p==58?5.8:8}mm;line-height:1;letter-spacing:0.3em;padding-left:0.3em;text-transform:uppercase;margin:0 auto 0.8mm;white-space:nowrap">${esc(bTitle)}</div>`+
   (bSubtitle?`<div style="font-weight:400;font-size:${subFs}mm;letter-spacing:0.4em;margin-top:0.8mm;text-transform:uppercase">${esc(bSubtitle)}</div>`:'')+
@@ -1591,7 +1601,7 @@ function showReceipt(b){
  S.lastBillPrinted=b;
  const waOn=typeof window.choppersWaEnabled==='function'&&window.choppersWaEnabled();
  $('mbox').innerHTML=`<h2>Receipt · ${esc(b.inv)}</h2>
-  <div style="display:flex;justify-content:center;overflow:auto;padding:2px 0 10px">${thermalBody(b)}</div>
+  <div style="display:flex;justify-content:center;overflow:auto;padding:2px 0 10px">${thermalBody(b,true)}</div>
   <div class="row" style="margin-top:10px;gap:10px">
    <button class="btn big" id="mp" style="flex:1">Print Receipt</button>
    ${waOn?'<button class="btn g big" id="mwa" style="flex:1">WhatsApp PDF</button>':''}
