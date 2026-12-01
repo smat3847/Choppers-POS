@@ -1434,9 +1434,19 @@ async function printInvoice(b){
     with a Print button; the browser menu > Share/Print also works from there */
  if(!('serial' in navigator)&&window.matchMedia&&matchMedia('(pointer:coarse)').matches){
   try{
+   /* PDF at the exact paper size: no browser header/footer, no scaling, prints from the phone's Share > Print */
+   if(typeof window.choppersBillPdfBase64!=='function')throw new Error('pdf module not ready');
+   const b64=window.choppersBillPdfBase64(b,true),bin=atob(b64),u8=new Uint8Array(bin.length);
+   for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+   const purl=URL.createObjectURL(new Blob([u8],{type:'application/pdf'}));
+   const pw2=window.open(purl,'_blank');
+   if(pw2){setTimeout(()=>URL.revokeObjectURL(purl),300000);toast('Bill PDF ready: tap Share, then Print');return}
+   toast('Allow pop-ups for this site, then tap Print again');return;
+  }catch(e){console.warn('mobile PDF failed, using web page',e)}
+  try{
    const pp=S.cfg.paper==58?58:80,tt=pp==58?5.8:8;
    /* the page holds ONLY the bill (no buttons or other elements), so nothing extra can be printed or add to the paper length */
-   const html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Receipt '+esc(b.inv)+'</title>'+
+   const html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width='+Math.round(pp*96/25.4)+',initial-scale=1">'+'<title>Receipt '+esc(b.inv)+'</title>'+
     '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&display=swap">'+
     '<style>html,body{margin:0;padding:0;background:#fff;height:auto}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}.tbill{width:100%!important;max-width:'+pp+'mm;margin:0 auto!important}.tbill .tt{font-size:min('+tt+'mm,10vw)!important}</style></head><body>'+
     thermalBody(b)+
@@ -2104,10 +2114,11 @@ function pdfWrapPx(text,maxWidth,size,font,tc){
  if(cur)lines.push(cur);
  return lines.length?lines:[''];
 }
-function buildInvoicePdfBase64(b){
+function buildInvoicePdfBase64(b,thermal){
  var m=billModel(b);
  // 80mm thermal receipt proportions in PDF points (226.8pt = 80mm, scaled neatly to 260pt width for crisp mobile reading)
- var W=260,M=18,CW=W-2*M,y=0;
+ /* thermal=true: exact 80mm (or 58mm) wide page with tight margins, for printing from a phone; otherwise the wider WhatsApp layout */
+ var W=thermal?(m.paper==58?164.4:226.8):260,M=thermal?10:18,CW=W-2*M,y=0;
  var ops=[];
  function txt(x,yy,size,font,str,tc){ops.push({t:'txt',x:x,y:yy,s:size,f:font,v:pdfEsc(str),tc:tc||0})}
  function txtR(xRight,yy,size,font,str,tc){
@@ -2133,13 +2144,13 @@ function buildInvoicePdfBase64(b){
 
  // 1. Brand header (custom CHOPPERS logo centered above MENS WEAR)
  y=0;
- var hasLogo=typeof SHOP_LOGO_B64==='string'&&SHOP_LOGO_B64.length>100;
+ var hasLogo=!thermal&&typeof SHOP_LOGO_B64==='string'&&SHOP_LOGO_B64.length>100;
  var logoW=148,logoH=hasLogo?(logoW*SHOP_LOGO_H/SHOP_LOGO_W):0;
  if(hasLogo){
   ops.push({t:'logo',x:(W-logoW)/2,y:y-logoH,w:logoW,h:logoH});
   y-=logoH+13;
  }else{
-  txtC(y,20,'F2',bTitle,2.4);y-=16;
+  if(thermal){var tsz=m.paper==58?17:24;txtC(y-tsz*0.78,tsz,'F2',bTitle,m.paper==58?2:3);y-=tsz*0.78+14}else{txtC(y,20,'F2',bTitle,2.4);y-=16}
  }
  if(bSub){txtC(y,9.2,'F1',bSub,3.4);y-=16}else{y-=4}
  m.addr.forEach(function(line){
@@ -2206,7 +2217,7 @@ function buildInvoicePdfBase64(b){
  }
 
  // 8. WhatsApp Community QR code on left + invitation copy on right (exact WA_QR_PATH)
- var qrSize=80;
+ var qrSize=thermal?(m.paper==58?56:64):80;
  var qrTopY=y;
  ops.push({t:'qr',x:M,y:qrTopY-qrSize,size:qrSize});
  var rx=M+qrSize+10,rw=W-M-rx,ry=qrTopY-10;
@@ -2230,7 +2241,7 @@ function buildInvoicePdfBase64(b){
  y-=6;
 
  // Fit page height cleanly around content
- var topPad=20,botPad=20;
+ var topPad=thermal?8:20,botPad=thermal?12:20;
  var H=Math.ceil(-y+topPad+botPad);
  var shift=H-topPad;
 
@@ -2556,6 +2567,7 @@ setInterval(function(){try{if(!isEnabled())return;var hr=+g('cmw-wa-hr','20'),no
  var p=pendingBills();if(p.length){lsSet('cmw-wa-nudge',today());toast(p.length+' invoice PDFs waiting to send on WhatsApp. Open Settings.')}}catch(e){}},60000);
 window.choppersWaEnabled=isEnabled;
 window.choppersWaSendBill=sendBill;
+window.choppersBillPdfBase64=buildInvoicePdfBase64;
 window.choppersWaOnSale=function(bill){
  try{
   if(!isEnabled())return;
