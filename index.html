@@ -1434,10 +1434,12 @@ async function printInvoice(b){
     with a Print button; the browser menu > Share/Print also works from there */
  if(!('serial' in navigator)&&window.matchMedia&&matchMedia('(pointer:coarse)').matches){
   try{
+   const pp=S.cfg.paper==58?58:80,tt=pp==58?5.8:8;
    const html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Receipt '+esc(b.inv)+'</title>'+
-    '<style>body{margin:0;background:#fff;font-family:Arial,sans-serif}.bar{display:flex;gap:10px;padding:10px;position:sticky;top:0;background:#fff;border-bottom:1px solid #ccc}.bar button{flex:1;font-size:18px;padding:12px;border:1px solid #000;background:#000;color:#fff;border-radius:8px}.bar button.g{background:#fff;color:#000}.wrap{display:flex;justify-content:center;padding:10px 0}@media print{.bar{display:none}.wrap{padding:0;display:block}}</style></head><body>'+
+    '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&display=swap">'+
+    '<style>html{-webkit-text-size-adjust:100%;text-size-adjust:100%}.tbill{width:100%!important;max-width:'+pp+'mm;margin:0 auto!important}.tbill .tt{font-size:min('+tt+'mm,10vw)!important}body{margin:0;background:#fff;font-family:Arial,sans-serif}.bar{display:flex;gap:10px;padding:10px;position:sticky;top:0;background:#fff;border-bottom:1px solid #ccc}.bar button{flex:1;font-size:18px;padding:12px;border:1px solid #000;background:#000;color:#fff;border-radius:8px}.bar button.g{background:#fff;color:#000}.wrap{display:flex;justify-content:center;padding:10px 0}@media print{.bar{display:none}.wrap{padding:0;display:block}}</style></head><body>'+
     '<div class="bar"><button onclick="window.print()">Print</button><button class="g" onclick="window.close()">Close</button></div><div class="wrap">'+thermalBody(b)+'</div>'+
-    '<script>setTimeout(function(){try{var s=document.getElementById("pgsz"),t=document.querySelector(".tbill");if(s&&t){var h=Math.ceil(t.getBoundingClientRect().height*25.4/96)+2;s.textContent="@page{margin:0;size:"+Math.round(t.getBoundingClientRect().width*25.4/96)+"mm "+h+"mm}"}window.print()}catch(e){}},500)<\/script></body></html>';
+    '<script>(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(function(){setTimeout(function(){try{var s=document.getElementById("pgsz"),t=document.querySelector(".tbill");if(s&&t){var h=Math.ceil(t.getBoundingClientRect().height*25.4/96)+2;s.textContent="@page{margin:0;size:'+pp+'mm "+h+"mm}"}window.print()}catch(e){}},300)})<\/script></body></html>';
    const url=URL.createObjectURL(new Blob([html],{type:'text/html'}));
    const w=window.open(url,'_blank');
    if(w){setTimeout(()=>URL.revokeObjectURL(url),120000);return}
@@ -1581,7 +1583,7 @@ function thermalBody(b,noPage){
  const pw=p; const sh=Math.max(-8,Math.min(8,+lsGet('cmw-bill-shift')||0)); const side=p==58?2.5:3; const padX='1mm '+Math.max(0,side-sh)+'mm 3mm '+Math.max(0,side+sh)+'mm'; /* equal side margins; the shift setting compensates for a printer that prints off-centre */ /* full paper width with safe side margins (left 6mm / right 8mm on 80mm) so nothing is clipped */
  return (noPage?'':`<style id="pgsz">@page{margin:0;size:${p}mm auto}</style>`)+`<div class="tbill" style="width:${pw}mm;margin:0;box-sizing:border-box;padding:${padX};background:#fff;color:#000;${SANS};font-size:${body}mm;line-height:1.2;-webkit-print-color-adjust:exact;print-color-adjust:exact"><div style="padding:1mm 1.8mm 2mm;box-sizing:border-box">`+
   `<div style="text-align:center;padding-bottom:0.8mm">`+
-  `<div style="font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif;font-weight:600;-webkit-text-stroke:0.12mm #000;font-size:${p==58?5.8:8}mm;line-height:1;letter-spacing:0.3em;padding-left:0.3em;text-transform:uppercase;margin:0 auto 0.8mm;white-space:nowrap">${esc(bTitle)}</div>`+
+  `<div class="tt" style="font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif;font-weight:600;-webkit-text-stroke:0.12mm #000;font-size:${p==58?5.8:8}mm;line-height:1;letter-spacing:0.3em;padding-left:0.3em;text-transform:uppercase;margin:0 auto 0.8mm;white-space:nowrap">${esc(bTitle)}</div>`+
   (bSubtitle?`<div style="font-weight:400;font-size:${subFs}mm;letter-spacing:0.4em;margin-top:0.8mm;text-transform:uppercase">${esc(bSubtitle)}</div>`:'')+
   `<div style="margin-top:1mm;font-size:${addrFs}mm;line-height:1.2;font-weight:400;color:#000">`+
   m.addr.map(t=>`<div style="overflow-wrap:anywhere">${esc(t)}</div>`).join('')+
