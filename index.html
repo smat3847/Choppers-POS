@@ -1610,7 +1610,7 @@ function thermalBody(b,noPage){
  const lab=(t,r)=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:2mm;margin-top:0.6mm"><span style="font-size:${small}mm;letter-spacing:.12em;text-transform:uppercase;font-weight:400">${esc(t)}</span>${r?`<span style="font-size:${small}mm;font-weight:400">${esc(r)}</span>`:''}</div>`;
  const items=m.items.map(it=>`<div style="display:flex;justify-content:space-between;gap:2mm;margin-top:0.6mm;line-height:1.15"><div style="font-weight:400;font-size:${body}mm;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">${esc(it.name)}<div style="font-weight:400;font-size:${small}mm;color:#000">${esc(it.detail)}</div></div><div style="white-space:nowrap;font-weight:400;font-size:${body}mm">${esc(it.amt)}</div></div>`).join('');
  const line=(k,v)=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:2mm;font-weight:400;font-size:${body}mm;line-height:1.2"><span>${esc(k)}</span><span style="white-space:nowrap">${esc(v)}</span></div>`;
- const pts=m.loyalty.length?`<div style="margin-top:1mm;padding:0.8mm 2mm;background:#000;color:#fff;border-radius:1mm;font-size:${small}mm;font-weight:400;text-align:center">${m.loyalty.map(([k,v])=>esc(k)+': '+esc(v)).join(' &nbsp;|&nbsp; ')}</div>`:'';
+ const pts=m.loyalty.length?`<div style="margin-top:1mm;padding:0.8mm 2mm;border:0.3mm solid #000;color:#000;background:#fff;border-radius:1mm;font-size:${small}mm;font-weight:400;text-align:center">${m.loyalty.map(([k,v])=>esc(k)+': '+esc(v)).join(' &nbsp;|&nbsp; ')}</div>`:'';
 
  const pw=p; const sh=Math.max(-8,Math.min(8,+lsGet('cmw-bill-shift')||0)); const side=p==58?2.5:3; const padX='1mm '+Math.max(0,side-sh)+'mm 3mm '+Math.max(0,side+sh)+'mm'; /* equal side margins; the shift setting compensates for a printer that prints off-centre */ /* full paper width with safe side margins (left 6mm / right 8mm on 80mm) so nothing is clipped */
  return (noPage?'':`<style id="pgsz">@page{margin:0;size:${p}mm auto}</style>`)+`<div class="tbill" style="width:${pw}mm;margin:0;box-sizing:border-box;padding:${padX};background:#fff;color:#000;${SANS};font-size:${body}mm;line-height:1.2;-webkit-print-color-adjust:exact;print-color-adjust:exact"><div style="padding:0.5mm 1.8mm 1mm;box-sizing:border-box">`+
@@ -2154,7 +2154,7 @@ function buildInvoicePdfBase64(b,thermal){
   txt(Math.max(M,(W-w)/2),yy,size,font,str,tc);
  }
  function hline(yy,lw,dashed,gray){ops.push({t:'line',y:yy,lw:lw||0.55,dash:!!dashed,g:gray==null?0.15:gray})}
- function rrect(x,yy,rw,rh,r,gray){ops.push({t:'rrect',x:x,y:yy,w:rw,h:rh,r:r||3,g:gray==null?0.06:gray})}
+ function rrect(x,yy,rw,rh,r,gray,stroke){ops.push({t:'rrect',x:x,y:yy,w:rw,h:rh,r:r||3,g:gray==null?0.06:gray,stroke:!!stroke})}
  function txtWhiteC(yy,size,font,str){
   var w=pdfWidth(str,size,font,0);
   ops.push({t:'wtxt',x:Math.max(M,(W-w)/2),y:yy,s:size,f:font,v:pdfEsc(str)});
@@ -2234,9 +2234,9 @@ function buildInvoicePdfBase64(b,thermal){
  // 7. Rounded black loyalty points pill bar
  if(m.loyalty.length){
   var barH=18;
-  rrect(M,y-barH+2,CW,barH,3,0.06);
+  rrect(M,y-barH+2,CW,barH,3,thermal?0.05:0.06,!!thermal);
   var loyStr=m.loyalty.map(function(kv){return kv[0]+': '+kv[1]}).join('  |  ');
-  txtWhiteC(y-barH+8,S_SMALL,'F1',loyStr);
+  if(thermal){txtC(y-barH+8,S_SMALL,'F1',loyStr)}else{txtWhiteC(y-barH+8,S_SMALL,'F1',loyStr)}
   y-=barH+(thermal?9:14);
  }else{
   y-=thermal?4:8;
@@ -2282,7 +2282,7 @@ function buildInvoicePdfBase64(b,thermal){
    cmds.push('q '+o.g+' G '+o.lw+' w '+(o.dash?'[2 2] 0 d ':'[] 0 d ')+M+' '+yy.toFixed(2)+' m '+(W-M)+' '+yy.toFixed(2)+' l S Q');
   }else if(o.t==='rrect'){
    var x=o.x,yb=yy,w=o.w,h=o.h,r=o.r,k=r*0.5523;
-   cmds.push('q '+o.g+' g '
+   cmds.push('q '+(o.stroke?o.g+' G 0.6 w ':o.g+' g ')
     +(x+r).toFixed(2)+' '+yb.toFixed(2)+' m '
     +(x+w-r).toFixed(2)+' '+yb.toFixed(2)+' l '
     +(x+w-r+k).toFixed(2)+' '+yb.toFixed(2)+' '+(x+w).toFixed(2)+' '+(yb+r-k).toFixed(2)+' '+(x+w).toFixed(2)+' '+(yb+r).toFixed(2)+' c '
@@ -2291,7 +2291,7 @@ function buildInvoicePdfBase64(b,thermal){
     +(x+r).toFixed(2)+' '+(yb+h).toFixed(2)+' l '
     +(x+r-k).toFixed(2)+' '+(yb+h).toFixed(2)+' '+x.toFixed(2)+' '+(yb+h-r+k).toFixed(2)+' '+x.toFixed(2)+' '+(yb+h-r).toFixed(2)+' c '
     +x.toFixed(2)+' '+(yb+r).toFixed(2)+' l '
-    +x.toFixed(2)+' '+(yb+r-k).toFixed(2)+' '+(x+r-k).toFixed(2)+' '+yb.toFixed(2)+' '+(x+r).toFixed(2)+' '+yb.toFixed(2)+' c f Q');
+    +x.toFixed(2)+' '+(yb+r-k).toFixed(2)+' '+(x+r-k).toFixed(2)+' '+yb.toFixed(2)+' '+(x+r).toFixed(2)+' '+yb.toFixed(2)+' c '+(o.stroke?'S':'f')+' Q');
   }else if(o.t==='logo'){
    cmds.push('q '+o.w.toFixed(2)+' 0 0 '+o.h.toFixed(2)+' '+o.x.toFixed(2)+' '+yy.toFixed(2)+' cm /Im1 Do Q');
   }else if(o.t==='qr'&&typeof WA_QR_PATH==='string'){
