@@ -1417,7 +1417,7 @@ function fitThermalPage(pa,p){
  try{
   const st=pa.querySelector('#pgsz'),el=pa.querySelector('.tbill');if(!st||!el)return;
   const o=pa.style.cssText;pa.style.cssText='display:block;position:absolute;left:-9999px;top:0;visibility:hidden';
-  const h=Math.ceil(el.getBoundingClientRect().height*25.4/96)+2;pa.style.cssText=o;
+  const h=Math.ceil(el.getBoundingClientRect().height*25.4/96)+6;pa.style.cssText=o;
   st.textContent='@page{margin:0;size:'+p+'mm '+h+'mm}';
  }catch(e){}
 }
@@ -1606,13 +1606,13 @@ function thermalBody(b,noPage){
  const SANS="font-family:Arial,Helvetica,'Segoe UI',Roboto,-apple-system,sans-serif;-webkit-font-smoothing:antialiased";
  const hair='<div style="border-top:0.4mm dashed #000;margin:1mm 0"></div>';
  const solid='<div style="border-top:0.45mm solid #000;margin:0.8mm 0"></div>';
- const kv=(k,v)=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:2mm;font-size:${small}mm;line-height:1.2"><span style="flex:none;letter-spacing:.04em;font-weight:400">${esc(k)}</span><span style="text-align:right;overflow-wrap:anywhere;min-width:0;font-weight:600">${esc(v)}</span></div>`;
+ const kv=(k,v)=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:2mm;font-size:${small}mm;line-height:1.2"><span style="flex:none;letter-spacing:.04em;font-weight:600">${esc(k)}</span><span style="text-align:right;overflow-wrap:anywhere;min-width:0;font-weight:600">${esc(v)}</span></div>`;
  const lab=(t,r)=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:2mm;margin-top:0.5mm"><span style="font-size:${small}mm;letter-spacing:.1em;text-transform:uppercase;font-weight:700">${esc(t)}</span>${r?`<span style="font-size:${small}mm;font-weight:700">${esc(r)}</span>`:''}</div>`;
  const items=m.items.map(it=>`<div style="display:flex;justify-content:space-between;gap:2mm;margin-top:0.7mm;line-height:1.2"><div style="font-weight:600;font-size:${body}mm;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">${esc(it.name)}<div style="font-weight:400;font-size:${small}mm;color:#000">${esc(it.detail)}</div></div><div style="white-space:nowrap;font-weight:600;font-size:${body}mm">${esc(it.amt)}</div></div>`).join('');
- const line=(k,v)=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:2mm;font-weight:400;font-size:${body}mm;line-height:1.25"><span>${esc(k)}</span><span style="white-space:nowrap">${esc(v)}</span></div>`;
+ const line=(k,v)=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:2mm;font-weight:600;font-size:${body}mm;line-height:1.25"><span>${esc(k)}</span><span style="white-space:nowrap">${esc(v)}</span></div>`;
  const pts=m.loyalty.length?`<div style="margin-top:1mm;padding:0.8mm 1.5mm;border:0.3mm solid #000;color:#000;background:#fff;font-size:${small}mm;font-weight:700;text-align:center">${m.loyalty.map(([k,v])=>esc(k)+': '+esc(v)).join(' &nbsp;|&nbsp; ')}</div>`:'';
 
- const pw=p; const sh=Math.max(-8,Math.min(8,+lsGet('cmw-bill-shift')||0)); const side=p==58?2.0:2.5; const padX='0mm '+Math.max(0,side-sh)+'mm 2.5mm '+Math.max(0,side+sh)+'mm';
+ const pw=p; const sh=Math.max(-8,Math.min(8,+lsGet('cmw-bill-shift')||0)); const side=p==58?2.0:2.5; const padX='0mm '+Math.max(0,side-sh)+'mm 6mm '+Math.max(0,side+sh)+'mm';
  return (noPage?'':`<style id="pgsz">@page{margin:0;size:${p}mm auto}</style>`)+
   `<div class="tbill" style="width:${pw}mm;margin:0;box-sizing:border-box;padding:${padX};background:#fff;color:#000;${SANS};font-size:${body}mm;line-height:1.2;-webkit-print-color-adjust:exact;print-color-adjust:exact">`+
   `<div style="border:1.1mm double #000;padding:1.4mm 2mm 1.8mm;box-sizing:border-box">`+
@@ -1630,10 +1630,10 @@ function thermalBody(b,noPage){
   hair+lab('Items',m.pcs+' pcs')+items+
   hair+m.totals.map(([k,v])=>line(k,v)).join('')+
   `<div style="display:flex;justify-content:space-between;align-items:baseline;font-weight:700;font-size:${totFs}mm;margin:0.8mm 0 0.4mm"><span>Total</span><span style="white-space:nowrap">${esc(m.total)}</span></div>`+
-  `<div style="font-size:${body}mm;font-weight:400">${m.paid.map(([k,v])=>esc(k)+' '+esc(v)).join(' · ')}</div>`+
+  `<div style="font-size:${body}mm;font-weight:600">${m.paid.map(([k,v])=>esc(k)+' '+esc(v)).join(' · ')}</div>`+
   pts+
   `<div style="display:flex;align-items:center;gap:2.5mm;margin-top:1.4mm"><svg viewBox="0 0 33 33" style="width:${qr}mm;height:${qr}mm;flex:none;display:block;shape-rendering:crispEdges"><path fill="#000" stroke="#000" stroke-width="0.08" d="${WA_QR_PATH}"/></svg><div style="font-size:${small}mm;min-width:0;line-height:1.25"><div style="font-weight:700">${esc(m.join[0].replace(/\*/g,'').trim())}</div><div>${esc(m.join[1])}</div><div>${esc(m.join[2])}</div></div></div>`+
-  (m.note?`<div style="margin-top:1.2mm;font-size:${small}mm;text-align:center;font-weight:400">${esc(m.note)}</div>`:'')+
+  (m.note?`<div style="margin-top:1.2mm;font-size:${small}mm;text-align:center;font-weight:600">${esc(m.note)}</div>`:'')+
   `</div></div>`;
 }
 function showReceipt(b){
@@ -2272,18 +2272,18 @@ function buildInvoicePdfBase64(b,thermal){
  y-=thermal?0:6;
 
  // Fit page height cleanly around content
- var topPad=thermal?5:20,botPad=thermal?8:20;
+ var topPad=thermal?7:20,botPad=thermal?16:20;
  var H=Math.ceil(-y+topPad+botPad);
  var shift=H-topPad;
 
  var cmds=[];
- var fOut=Math.max(4,M-7),fIn=fOut+2.6,fTop=thermal?2:5;
- cmds.push('q 0 G 1.0 w '+fOut.toFixed(2)+' 5 m '+(W-fOut).toFixed(2)+' 5 l '+(W-fOut).toFixed(2)+' '+(H-fTop)+' l '+fOut.toFixed(2)+' '+(H-fTop)+' l h S Q');
- cmds.push('q 0 G 0.8 w '+fIn.toFixed(2)+' 7.6 m '+(W-fIn).toFixed(2)+' 7.6 l '+(W-fIn).toFixed(2)+' '+(H-fTop-2.6)+' l '+fIn.toFixed(2)+' '+(H-fTop-2.6)+' l h S Q');
+ var fOut=Math.max(4,M-7),fIn=fOut+2.6,fTop=thermal?3:5,fBot=thermal?10:5;
+ cmds.push('q 0 G 1.0 w '+fOut.toFixed(2)+' '+fBot+' m '+(W-fOut).toFixed(2)+' '+fBot+' l '+(W-fOut).toFixed(2)+' '+(H-fTop)+' l '+fOut.toFixed(2)+' '+(H-fTop)+' l h S Q');
+ cmds.push('q 0 G 0.8 w '+fIn.toFixed(2)+' '+(fBot+2.6)+' m '+(W-fIn).toFixed(2)+' '+(fBot+2.6)+' l '+(W-fIn).toFixed(2)+' '+(H-fTop-2.6)+' l '+fIn.toFixed(2)+' '+(H-fTop-2.6)+' l h S Q');
  ops.forEach(function(o){
   var yy=o.y+shift;
   if(o.t==='txt'){
-   cmds.push('0.08 g BT /'+o.f+' '+o.s+' Tf '+(o.tc?o.tc.toFixed(2)+' Tc ':'0 Tc ')+'1 0 0 1 '+o.x.toFixed(2)+' '+yy.toFixed(2)+' Tm ('+o.v+') Tj 0 Tc ET');
+   cmds.push('0 g BT /'+o.f+' '+o.s+' Tf '+(o.tc?o.tc.toFixed(2)+' Tc ':'0 Tc ')+'1 0 0 1 '+o.x.toFixed(2)+' '+yy.toFixed(2)+' Tm ('+o.v+') Tj 0 Tc ET');
   }else if(o.t==='wtxt'){
    cmds.push('1 g BT /'+o.f+' '+o.s+' Tf 0 Tc 1 0 0 1 '+o.x.toFixed(2)+' '+yy.toFixed(2)+' Tm ('+o.v+') Tj ET 0 g');
   }else if(o.t==='line'){
