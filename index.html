@@ -1421,6 +1421,24 @@ function fitThermalPage(pa,p){
   st.textContent='@page{margin:0;size:'+p+'mm '+h+'mm}';
  }catch(e){}
 }
+/* the bill title as an image drawn in the sign-in page font (Cormorant Garamond), so a PDF can show the same title as the printed bill */
+async function thermalTitleImg(paper){
+ try{
+  const raw=String(S.cfg.name||'CHOPPERS MENS WEAR').trim(),mt=raw.match(/^(.*?)\s+(MEN'?S\s*WEAR)$/i),txt=(mt?mt[1]:raw).toUpperCase();
+  try{await document.fonts.load('600 40px "Cormorant Garamond"')}catch(e){}
+  const mmPt=2.8346,pt=(paper==58?5.8:8)*mmPt,K=6,px=pt*K,ls=0.3*px;
+  const c=document.createElement('canvas'),x=c.getContext('2d');
+  const font='600 '+px+'px "Cormorant Garamond",Georgia,"Times New Roman",serif';
+  x.font=font;
+  const ws=[...txt].map(ch=>x.measureText(ch).width),tot=ws.reduce((a,v)=>a+v,0)+ls*(ws.length-1);
+  c.width=Math.ceil(tot+px*0.2);c.height=Math.ceil(px*1.1);
+  x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+  x.font=font;x.fillStyle='#000';x.strokeStyle='#000';x.lineWidth=0.12*mmPt*K;x.textBaseline='alphabetic';
+  let cx=px*0.1;[...txt].forEach((ch,i)=>{x.strokeText(ch,cx,px*0.82);x.fillText(ch,cx,px*0.82);cx+=ws[i]+ls});
+  const d=c.toDataURL('image/jpeg',0.95);
+  return{b64:d.split(',')[1],w:c.width,h:c.height,wpt:c.width/K,hpt:c.height/K};
+ }catch(e){return null}
+}
 async function printInvoice(b){
  S.lastBillPrinted=b;
  const pa=$('printArea');
@@ -1433,16 +1451,19 @@ async function printInvoice(b){
  /* phones/tablets: the in-page print() is ignored by some mobile browsers (e.g. Chrome on iPhone), so open the bill on its own page
     with a Print button; the browser menu > Share/Print also works from there */
  if(!('serial' in navigator)&&window.matchMedia&&matchMedia('(pointer:coarse)').matches){
+  let pw2=null;
   try{
    /* PDF at the exact paper size: no browser header/footer, no scaling, prints from the phone's Share > Print */
+   /* open the tab right now (inside the tap) so the browser allows it; the PDF is put in it once built */
+   pw2=window.open('about:blank','_blank');
+   if(!pw2){toast('Allow pop-ups for this site, then tap Print again');return}
+   try{pw2.document.title='Receipt '+b.inv;pw2.document.body.style.cssText='font:16px Arial;padding:24px';pw2.document.body.textContent='Preparing bill…'}catch(e){}
    if(typeof window.choppersBillPdfBase64!=='function')throw new Error('pdf module not ready');
-   const b64=window.choppersBillPdfBase64(b,true),bin=atob(b64),u8=new Uint8Array(bin.length);
+   const ti=await thermalTitleImg(S.cfg.paper==58?58:80),b64=window.choppersBillPdfBase64(b,ti?{title:ti}:true),bin=atob(b64),u8=new Uint8Array(bin.length);
    for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
    const purl=URL.createObjectURL(new Blob([u8],{type:'application/pdf'}));
-   const pw2=window.open(purl,'_blank');
-   if(pw2){setTimeout(()=>URL.revokeObjectURL(purl),300000);toast('Bill PDF ready: tap Share, then Print');return}
-   toast('Allow pop-ups for this site, then tap Print again');return;
-  }catch(e){console.warn('mobile PDF failed, using web page',e)}
+   pw2.location.href=purl;setTimeout(()=>URL.revokeObjectURL(purl),300000);toast('Bill PDF ready: tap Share, then Print');return;
+  }catch(e){console.warn('mobile PDF failed, using web page',e);try{pw2&&pw2.close()}catch(_){}}
   try{
    const pp=S.cfg.paper==58?58:80,tt=pp==58?5.8:8;
    /* the page holds ONLY the bill (no buttons or other elements), so nothing extra can be printed or add to the paper length */
@@ -2118,7 +2139,10 @@ function buildInvoicePdfBase64(b,thermal){
  var m=billModel(b);
  // 80mm thermal receipt proportions in PDF points (226.8pt = 80mm, scaled neatly to 260pt width for crisp mobile reading)
  /* thermal=true: exact 80mm (or 58mm) wide page with tight margins, for printing from a phone; otherwise the wider WhatsApp layout */
- var W=thermal?(m.paper==58?164.4:226.8):260,M=thermal?10:18,CW=W-2*M,y=0;
+ var W=thermal?(m.paper==58?164.4:226.8):260,M=thermal?(m.paper==58?12.2:15):18,CW=W-2*M,y=0;
+ var mm=2.8346,P58=m.paper==58;
+ /* thermal sizes = the printed bill's sizes in points (same as thermalBody) */
+ var S_BODY=thermal?(P58?3.0:3.5)*mm:9.5,S_SMALL=thermal?(P58?2.6:3.0)*mm:8.5,S_SM2=thermal?S_SMALL:8.2,S_TAX=thermal?S_SMALL:8.8,S_ADDR=thermal?(P58?2.5:2.9)*mm:8.5,S_TOT=thermal?(P58?4.6:5.8)*mm:17.5,S_SUB=thermal?(P58?2.6:3.2)*mm:9.2;
  var ops=[];
  function txt(x,yy,size,font,str,tc){ops.push({t:'txt',x:x,y:yy,s:size,f:font,v:pdfEsc(str),tc:tc||0})}
  function txtR(xRight,yy,size,font,str,tc){
@@ -2144,65 +2168,67 @@ function buildInvoicePdfBase64(b,thermal){
 
  // 1. Brand header (custom CHOPPERS logo centered above MENS WEAR)
  y=0;
- var hasLogo=!thermal&&typeof SHOP_LOGO_B64==='string'&&SHOP_LOGO_B64.length>100;
- var logoW=148,logoH=hasLogo?(logoW*SHOP_LOGO_H/SHOP_LOGO_W):0;
+ var timg=thermal&&typeof thermal==='object'?thermal.title:null;
+ var img=timg||(!thermal&&typeof SHOP_LOGO_B64==='string'&&SHOP_LOGO_B64.length>100?{b64:SHOP_LOGO_B64,w:SHOP_LOGO_W,h:SHOP_LOGO_H}:null);
+ var hasLogo=!!img;
+ var logoW=timg?timg.wpt:148,logoH=hasLogo?(timg?timg.hpt:logoW*SHOP_LOGO_H/SHOP_LOGO_W):0;
  if(hasLogo){
   ops.push({t:'logo',x:(W-logoW)/2,y:y-logoH,w:logoW,h:logoH});
-  y-=logoH+13;
+  y-=logoH+(timg?4:13);
  }else{
   if(thermal){var tsz=m.paper==58?17:24;txtC(y-tsz*0.78,tsz,'F2',bTitle,m.paper==58?2:3);y-=tsz*0.78+14}else{txtC(y,20,'F2',bTitle,2.4);y-=16}
  }
- if(bSub){txtC(y,9.2,'F1',bSub,3.4);y-=16}else{y-=4}
+ if(bSub){txtC(y,S_SUB,'F1',bSub,thermal?S_SUB*0.4:3.4);y-=16}else{y-=4}
  m.addr.forEach(function(line){
-  pdfWrapPx(line,CW-8,8.5,'F1').forEach(function(wl){txtC(y,8.5,'F1',wl);y-=11.5});
+  pdfWrapPx(line,CW-8,S_ADDR,'F1').forEach(function(wl){txtC(y,S_ADDR,'F1',wl);y-=thermal?S_ADDR*1.25:11.5});
  });
- y-=5;
+ y-=thermal?3:5;
 
  // 2. TAX INVOICE banner between thin solid lines
- hline(y,0.6,false,0.1);y-=12;
- txtC(y,8.8,'F1','TAX INVOICE',1.8);y-=6;
- hline(y,0.6,false,0.1);y-=14;
+ hline(y,0.6,false,0.1);y-=thermal?9:12;
+ txtC(y,S_TAX,'F1','TAX INVOICE',thermal?S_TAX*0.2:1.8);y-=thermal?4:6;
+ hline(y,0.6,false,0.1);y-=thermal?11:14;
 
  // 3. Invoice metadata (uppercase left labels, right-aligned values, no colons)
  m.meta.forEach(function(kv){
-  txt(M,y,8.5,'F1',String(kv[0]).toUpperCase(),0.5);
-  txtR(W-M,y,8.5,'F1',kv[1]);
-  y-=12.5;
+  txt(M,y,S_SMALL,'F1',String(kv[0]).toUpperCase(),thermal?S_SMALL*0.06:0.5);
+  txtR(W-M,y,S_SMALL,'F1',kv[1]);
+  y-=thermal?S_SMALL*1.22:12.5;
  });
- y-=3;
- hline(y,0.55,true,0.2);y-=14;
+ y-=thermal?1:3;
+ hline(y,0.55,true,0.2);y-=thermal?10:14;
 
  // 4. Items section (ITEMS ... X pcs, then item name + amount, qty x rate below)
- txt(M,y,8.5,'F1','ITEMS',1.0);
- txtR(W-M,y,8.5,'F1',m.pcs+' pcs');
- y-=15;
+ txt(M,y,S_SMALL,'F1','ITEMS',thermal?S_SMALL*0.12:1.0);
+ txtR(W-M,y,S_SMALL,'F1',m.pcs+' pcs');
+ y-=thermal?12:15;
  m.items.forEach(function(it){
-  var amtW=pdfWidth(it.amt,9.5,'F1')+12;
-  var nameLines=pdfWrapPx(it.name,CW-amtW,9.5,'F1');
+  var amtW=pdfWidth(it.amt,S_BODY,'F1')+12;
+  var nameLines=pdfWrapPx(it.name,CW-amtW,S_BODY,'F1');
   nameLines.forEach(function(nl,idx){
-   txt(M,y,9.5,'F1',nl);
-   if(idx===0)txtR(W-M,y,9.5,'F1',it.amt);
+   txt(M,y,S_BODY,'F1',nl);
+   if(idx===0)txtR(W-M,y,S_BODY,'F1',it.amt);
    y-=12;
   });
-  txt(M,y,8.2,'F1',it.detail);
+  txt(M,y,S_SM2,'F1',it.detail);
   y-=14;
  });
  y-=1;
- hline(y,0.55,true,0.2);y-=14;
+ hline(y,0.55,true,0.2);y-=thermal?10:14;
 
  // 5. Totals
  m.totals.forEach(function(kv){
-  txt(M,y,9.5,'F1',kv[0]);
-  txtR(W-M,y,9.5,'F1',kv[1]);
-  y-=13.5;
+  txt(M,y,S_BODY,'F1',kv[0]);
+  txtR(W-M,y,S_BODY,'F1',kv[1]);
+  y-=thermal?S_BODY*1.2:13.5;
  });
- y-=8;
- txt(M,y,17.5,'F1','Total');
- txtR(W-M,y,17.5,'F1',m.total);
- y-=17;
+ y-=thermal?5:8;
+ txt(M,y,S_TOT,'F1','Total');
+ txtR(W-M,y,S_TOT,'F1',m.total);
+ y-=thermal?15:17;
 
  // 6. Paid by line
- txt(M,y,9.5,'F1',m.paid.map(function(kv){return kv[0]+' '+kv[1]}).join(' - '));
+ txt(M,y,S_BODY,'F1',m.paid.map(function(kv){return kv[0]+' '+kv[1]}).join(' - '));
  y-=12;
 
  // 7. Rounded black loyalty points pill bar
@@ -2210,14 +2236,14 @@ function buildInvoicePdfBase64(b,thermal){
   var barH=18;
   rrect(M,y-barH+2,CW,barH,3,0.06);
   var loyStr=m.loyalty.map(function(kv){return kv[0]+': '+kv[1]}).join('  |  ');
-  txtWhiteC(y-barH+8,8.5,'F1',loyStr);
+  txtWhiteC(y-barH+8,S_SMALL,'F1',loyStr);
   y-=barH+14;
  }else{
   y-=8;
  }
 
  // 8. WhatsApp Community QR code on left + invitation copy on right (exact WA_QR_PATH)
- var qrSize=thermal?(m.paper==58?56:64):80;
+ var qrSize=thermal?(P58?22:26)*mm:80;
  var qrTopY=y;
  ops.push({t:'qr',x:M,y:qrTopY-qrSize,size:qrSize});
  var rx=M+qrSize+10,rw=W-M-rx,ry=qrTopY-10;
@@ -2228,20 +2254,20 @@ function buildInvoicePdfBase64(b,thermal){
  ];
  joinLines.forEach(function(jl){
   if(!jl)return;
-  pdfWrapPx(jl,rw,8.2,'F1').forEach(function(wl){txt(rx,ry,8.2,'F1',wl);ry-=10.5});
+  pdfWrapPx(jl,rw,S_SM2,'F1').forEach(function(wl){txt(rx,ry,S_SM2,'F1',wl);ry-=thermal?S_SM2*1.3:10.5});
  });
  y=Math.min(qrTopY-qrSize,ry)-14;
 
  // 9. Footer note & closing line
  if(m.note){
-  pdfWrapPx(m.note,CW-6,8.2,'F1').forEach(function(wl){txtC(y,8.2,'F1',wl);y-=11});
+  pdfWrapPx(m.note,CW-6,S_SM2,'F1').forEach(function(wl){txtC(y,S_SM2,'F1',wl);y-=thermal?S_SM2*1.25:11});
   y-=6;
  }
- txtC(y,8.5,'F1','Thank you for shopping with us');
+ txtC(y,thermal?S_SM2:8.5,'F1','Thank you for shopping with us');
  y-=6;
 
  // Fit page height cleanly around content
- var topPad=thermal?8:20,botPad=thermal?12:20;
+ var topPad=thermal?6:20,botPad=thermal?14:20;
  var H=Math.ceil(-y+topPad+botPad);
  var shift=H-topPad;
 
@@ -2281,7 +2307,7 @@ function buildInvoicePdfBase64(b,thermal){
  });
 
  var stream=cmds.join('\n');
- var logoBin=hasLogo?atob(SHOP_LOGO_B64):'';
+ var logoBin=hasLogo?atob(img.b64):'';
  var xobjRes=hasLogo?' /XObject << /Im1 7 0 R >>':'';
  var objs=[
   '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n',
@@ -2292,7 +2318,7 @@ function buildInvoicePdfBase64(b,thermal){
   '6 0 obj\n<< /Length '+stream.length+' >>\nstream\n'+stream+'\nendstream\nendobj\n'
  ];
  if(hasLogo){
-  objs.push('7 0 obj\n<< /Type /XObject /Subtype /Image /Width '+SHOP_LOGO_W+' /Height '+SHOP_LOGO_H+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+logoBin.length+' >>\nstream\n'+logoBin+'\nendstream\nendobj\n');
+  objs.push('7 0 obj\n<< /Type /XObject /Subtype /Image /Width '+img.w+' /Height '+img.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+logoBin.length+' >>\nstream\n'+logoBin+'\nendstream\nendobj\n');
  }
  var pdf='%PDF-1.4\n',offs=[0];
  for(var i=0;i<objs.length;i++){offs.push(pdf.length);pdf+=objs[i]}
