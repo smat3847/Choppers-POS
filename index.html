@@ -2144,7 +2144,7 @@ function buildInvoicePdfBase64(b,thermal){
  var m=billModel(b);
  // 80mm thermal receipt proportions in PDF points (226.8pt = 80mm, scaled neatly to 260pt width for crisp mobile reading)
  /* thermal=true: exact 80mm (or 58mm) wide page with tight margins, for printing from a phone; otherwise the wider WhatsApp layout */
- var W=thermal?(m.paper==58?164.4:226.8):260,M=thermal?(m.paper==58?12.2:15):18,CW=W-2*M,y=0;
+ var W=thermal?(m.paper==58?164.4:226.8):260,M=thermal?(m.paper==58?15:20):18,CW=W-2*M,y=0;
  var mm=2.8346,P58=m.paper==58;
  /* thermal sizes = the printed bill's sizes in points (same as thermalBody) */
  var S_BODY=thermal?(P58?3.0:3.5)*mm:9.5,S_SMALL=thermal?(P58?2.6:3.0)*mm:8.5,S_SM2=thermal?S_SMALL:8.2,S_TAX=thermal?S_SMALL:8.8,S_ADDR=thermal?(P58?2.5:2.9)*mm:8.5,S_TOT=thermal?(P58?4.6:5.8)*mm:17.5,S_SUB=thermal?(P58?2.6:3.2)*mm:9.2;
@@ -2176,7 +2176,7 @@ function buildInvoicePdfBase64(b,thermal){
  var timg=thermal&&typeof thermal==='object'?thermal.title:null;
  var img=timg||(!thermal&&typeof SHOP_LOGO_B64==='string'&&SHOP_LOGO_B64.length>100?{b64:SHOP_LOGO_B64,w:SHOP_LOGO_W,h:SHOP_LOGO_H}:null);
  var hasLogo=!!img;
- var logoW=timg?timg.wpt:148,logoH=hasLogo?(timg?timg.hpt:logoW*SHOP_LOGO_H/SHOP_LOGO_W):0;
+ var logoW=timg?Math.min(timg.wpt,CW-4):148,logoH=hasLogo?(timg?(timg.hpt*(logoW/timg.wpt)):logoW*SHOP_LOGO_H/SHOP_LOGO_W):0;
  if(hasLogo){
   ops.push({t:'logo',x:(W-logoW)/2,y:y-logoH,w:logoW,h:logoH});
   y-=logoH+(timg?4:13);
@@ -2272,14 +2272,14 @@ function buildInvoicePdfBase64(b,thermal){
  y-=thermal?0:6;
 
  // Fit page height cleanly around content
- var topPad=thermal?5:20,botPad=thermal?8:20;
+ var topPad=thermal?18:20,botPad=thermal?18:20;
  var H=Math.ceil(-y+topPad+botPad);
  var shift=H-topPad;
 
  var cmds=[];
- var fOut=Math.max(4,M-7),fIn=fOut+2.6;
- cmds.push('q 0 G 0.8 w '+fOut.toFixed(2)+' 5 m '+(W-fOut).toFixed(2)+' 5 l '+(W-fOut).toFixed(2)+' '+(H-5)+' l '+fOut.toFixed(2)+' '+(H-5)+' l h S Q');
- cmds.push('q 0 G 0.6 w '+fIn.toFixed(2)+' 7.6 m '+(W-fIn).toFixed(2)+' 7.6 l '+(W-fIn).toFixed(2)+' '+(H-7.6)+' l '+fIn.toFixed(2)+' '+(H-7.6)+' l h S Q');
+ var fOut=thermal?(P58?9:13.5):11,fIn=fOut+2.5,fTB=thermal?10:5;
+ cmds.push('q 0 G 0.8 w '+fOut.toFixed(2)+' '+fTB+' m '+(W-fOut).toFixed(2)+' '+fTB+' l '+(W-fOut).toFixed(2)+' '+(H-fTB)+' l '+fOut.toFixed(2)+' '+(H-fTB)+' l h S Q');
+ cmds.push('q 0 G 0.6 w '+fIn.toFixed(2)+' '+(fTB+2.5)+' m '+(W-fIn).toFixed(2)+' '+(fTB+2.5)+' l '+(W-fIn).toFixed(2)+' '+(H-fTB-2.5)+' l '+fIn.toFixed(2)+' '+(H-fTB-2.5)+' l h S Q');
  ops.forEach(function(o){
   var yy=o.y+shift;
   if(o.t==='txt'){
