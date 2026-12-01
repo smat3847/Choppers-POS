@@ -1417,7 +1417,7 @@ function fitThermalPage(pa,p){
  try{
   const st=pa.querySelector('#pgsz'),el=pa.querySelector('.tbill');if(!st||!el)return;
   const o=pa.style.cssText;pa.style.cssText='display:block;position:absolute;left:-9999px;top:0;visibility:hidden';
-  const h=Math.ceil(el.getBoundingClientRect().height*25.4/96)+6;pa.style.cssText=o;
+  const h=Math.ceil(el.getBoundingClientRect().height*25.4/96)+12;pa.style.cssText=o;
   st.textContent='@page{margin:0;size:'+p+'mm '+h+'mm}';
  }catch(e){}
 }
@@ -1612,10 +1612,10 @@ function thermalBody(b,noPage){
  const line=(k,v)=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:2mm;font-weight:600;font-size:${body}mm;line-height:1.25"><span>${esc(k)}</span><span style="white-space:nowrap">${esc(v)}</span></div>`;
  const pts=m.loyalty.length?`<div style="margin-top:1mm;padding:0.8mm 1.5mm;border:0.3mm solid #000;color:#000;background:#fff;font-size:${small}mm;font-weight:700;text-align:center">${m.loyalty.map(([k,v])=>esc(k)+': '+esc(v)).join(' &nbsp;|&nbsp; ')}</div>`:'';
 
- const pw=p; const sh=Math.max(-8,Math.min(8,+lsGet('cmw-bill-shift')||0)); const side=p==58?2.0:2.5; const padX='0mm '+Math.max(0,side-sh)+'mm 6mm '+Math.max(0,side+sh)+'mm';
+ const pw=p==58?48:71; const sh=Math.max(-8,Math.min(8,+lsGet('cmw-bill-shift')||0)); const side=1.2; const padX='0mm '+Math.max(0,side-sh)+'mm 8mm '+Math.max(0,side+sh)+'mm';
  return (noPage?'':`<style id="pgsz">@page{margin:0;size:${p}mm auto}</style>`)+
   `<div class="tbill" style="width:${pw}mm;margin:0;box-sizing:border-box;padding:${padX};background:#fff;color:#000;${SANS};font-size:${body}mm;line-height:1.2;-webkit-print-color-adjust:exact;print-color-adjust:exact">`+
-  `<div style="border:1.1mm double #000;padding:1.4mm 2mm 1.8mm;box-sizing:border-box">`+
+  `<div style="border:1.1mm double #000;padding:1.4mm 2mm 2mm;box-sizing:border-box;break-inside:avoid;page-break-inside:avoid">`+
   `<div style="text-align:center">`+
   `<div class="tt" style="font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif;font-weight:700;-webkit-text-stroke:0.1mm #000;font-size:${titleFs}mm;line-height:1;letter-spacing:0.25em;padding-left:0.25em;text-transform:uppercase;margin:0 auto 0.6mm;white-space:nowrap">${esc(bTitle)}</div>`+
   (bSubtitle?`<div style="font-weight:600;font-size:${subFs}mm;letter-spacing:0.35em;padding-left:0.35em;margin-top:0.4mm;text-transform:uppercase">${esc(bSubtitle)}</div>`:'')+
@@ -2144,7 +2144,7 @@ function buildInvoicePdfBase64(b,thermal){
  var m=billModel(b);
  // 80mm thermal receipt proportions in PDF points (226.8pt = 80mm, scaled neatly to 260pt width for crisp mobile reading)
  /* thermal=true: exact 80mm (or 58mm) wide page with tight margins, for printing from a phone; otherwise the wider WhatsApp layout */
- var W=thermal?(m.paper==58?164.4:226.8):260,M=thermal?(m.paper==58?12.2:15):18,CW=W-2*M,y=0;
+ var W=thermal?(m.paper==58?136:204):260,M=thermal?(m.paper==58?9:11):18,CW=W-2*M,y=0;
  var mm=2.8346,P58=m.paper==58;
  /* thermal sizes = the printed bill's sizes in points (same as thermalBody) */
  var S_BODY=thermal?(P58?3.0:3.5)*mm:9.5,S_SMALL=thermal?(P58?2.6:3.0)*mm:8.5,S_SM2=thermal?S_SMALL:8.2,S_TAX=thermal?S_SMALL:8.8,S_ADDR=thermal?(P58?2.5:2.9)*mm:8.5,S_TOT=thermal?(P58?4.6:5.8)*mm:17.5,S_SUB=thermal?(P58?2.6:3.2)*mm:9.2;
@@ -2272,12 +2272,12 @@ function buildInvoicePdfBase64(b,thermal){
  y-=thermal?0:6;
 
  // Fit page height cleanly around content
- var topPad=thermal?7:20,botPad=thermal?16:20;
+ var topPad=thermal?7:20,botPad=thermal?22:20;
  var H=Math.ceil(-y+topPad+botPad);
  var shift=H-topPad;
 
  var cmds=[];
- var fOut=Math.max(4,M-7),fIn=fOut+2.6,fTop=thermal?3:5,fBot=thermal?10:5;
+ var fOut=Math.max(3,M-6),fIn=fOut+2.5,fTop=thermal?3:5,fBot=thermal?14:5;
  cmds.push('q 0 G 1.0 w '+fOut.toFixed(2)+' '+fBot+' m '+(W-fOut).toFixed(2)+' '+fBot+' l '+(W-fOut).toFixed(2)+' '+(H-fTop)+' l '+fOut.toFixed(2)+' '+(H-fTop)+' l h S Q');
  cmds.push('q 0 G 0.8 w '+fIn.toFixed(2)+' '+(fBot+2.6)+' m '+(W-fIn).toFixed(2)+' '+(fBot+2.6)+' l '+(W-fIn).toFixed(2)+' '+(H-fTop-2.6)+' l '+fIn.toFixed(2)+' '+(H-fTop-2.6)+' l h S Q');
  ops.forEach(function(o){
