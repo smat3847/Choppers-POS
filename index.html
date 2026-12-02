@@ -1417,7 +1417,7 @@ function fitThermalPage(pa,p){
  try{
   const st=pa.querySelector('#pgsz'),el=pa.querySelector('.tbill');if(!st||!el)return;
   const o=pa.style.cssText;pa.style.cssText='display:block;position:absolute;left:-9999px;top:0;visibility:hidden';
-  const h=Math.ceil(el.getBoundingClientRect().height*25.4/96)+2;pa.style.cssText=o;
+  const h=Math.ceil(el.getBoundingClientRect().height*25.4/96)+3;pa.style.cssText=o;
   st.textContent='@page{margin:0;size:'+p+'mm '+h+'mm}';
  }catch(e){}
 }
@@ -1614,7 +1614,7 @@ function thermalBody(b,noPage){
  const metaMap={};m.meta.forEach(([k,v])=>{metaMap[k]=v});
  const custLine=[metaMap['Customer'],metaMap['Mobile']].filter(Boolean).join(' · ');
 
- const pw=p==58?54:75; const sh=Math.max(-8,Math.min(8,+lsGet('cmw-bill-shift')||0)); const side=0.5; const padX='0.8mm '+Math.max(0,side-sh)+'mm 3mm '+Math.max(0,side+sh)+'mm';
+ const pw=p==58?54:75; const sh=Math.max(-8,Math.min(8,+lsGet('cmw-bill-shift')||0)); const side=0.5; const padX='0mm '+Math.max(0,side-sh)+'mm 6mm '+Math.max(0,side+sh)+'mm';
  return (noPage?'':`<style id="pgsz">@page{margin:0;size:${p}mm auto}</style>`)+
   `<div class="tbill" style="width:${pw}mm;margin:0 auto;box-sizing:border-box;padding:${padX};background:#fff;color:#000;${SANS};font-size:${body}mm;line-height:1.2;-webkit-print-color-adjust:exact;print-color-adjust:exact">`+
   `<div style="border:0.55mm solid #000;padding:0.8mm;box-sizing:border-box;break-inside:avoid;page-break-inside:avoid">`+
@@ -2275,7 +2275,7 @@ function buildInvoicePdfBase64(b,thermal){
  y-=thermal?0:6;
 
  // Fit page height cleanly around content
- var topPad=thermal?18:20,botPad=thermal?18:20;
+ var topPad=thermal?14:20,botPad=thermal?14:20;
  var H=Math.ceil(-y+topPad+botPad);
  var shift=H-topPad;
 
