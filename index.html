@@ -1589,51 +1589,48 @@ function escpos(b){
    item names with amounts on the right, a clear total, the loyalty points in a black band, and the QR beside its invitation. */
 function thermalBody(b,noPage){
  const m=billModel(b),p=m.paper;
- // Double-Frame Tailor's Ticket layout tuned for 203 DPI thermal heads
+ // #59 Split QR & Exchange Policy layout tuned for 203 DPI thermal heads
  const small=p==58?2.6:3.0;
  const body=p==58?3.0:3.5;
- const totFs=p==58?4.6:5.6;
- const qr=p==58?21:25;
+ const totFs=p==58?4.6:5.8;
+ const qr=p==58?22:26;
 
  const rawBrand=String(m.name||'CHOPPERS MENS WEAR').trim();
  let bTitle=rawBrand,bSubtitle='';
  const bMatch=rawBrand.match(/^(.*?)\s+(MEN'?S\s*WEAR)$/i);
  if(bMatch){bTitle=bMatch[1];bSubtitle=bMatch[2];}
- const titleFs=p==58?5.4:7.0;
- const subFs=p==58?2.5:3.0;
- const addrFs=p==58?2.4:2.8;
+ const subFs=p==58?2.6:3.2;
+ const addrFs=p==58?2.5:2.9;
 
  const SANS="font-family:Arial,Helvetica,'Segoe UI',Roboto,-apple-system,sans-serif;-webkit-font-smoothing:antialiased";
- const hair='<div style="border-top:0.25mm dashed #000;margin:1mm 0"></div>';
- const solid='<div style="border-top:0.25mm solid #000;margin:0.8mm 0"></div>';
- const kv=(k,v)=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:2mm;font-size:${small}mm;line-height:1.2"><span style="flex:none;letter-spacing:.04em;font-weight:400">${esc(k)}</span><span style="text-align:right;overflow-wrap:anywhere;min-width:0;font-weight:600">${esc(v)}</span></div>`;
- const lab=(t,r)=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:2mm;margin-top:0.5mm"><span style="font-size:${small}mm;letter-spacing:.1em;text-transform:uppercase;font-weight:700">${esc(t)}</span>${r?`<span style="font-size:${small}mm;font-weight:700">${esc(r)}</span>`:''}</div>`;
- const items=m.items.map(it=>`<div style="display:flex;justify-content:space-between;gap:2mm;margin-top:0.7mm;line-height:1.2"><div style="font-weight:600;font-size:${body}mm;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">${esc(it.name)}<div style="font-weight:400;font-size:${small}mm;color:#000">${esc(it.detail)}</div></div><div style="white-space:nowrap;font-weight:600;font-size:${body}mm">${esc(it.amt)}</div></div>`).join('');
- const line=(k,v)=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:2mm;font-weight:400;font-size:${body}mm;line-height:1.25"><span>${esc(k)}</span><span style="white-space:nowrap">${esc(v)}</span></div>`;
- const pts=m.loyalty.length?`<div style="margin-top:1mm;padding:0.8mm 1.5mm;border:0.3mm solid #000;color:#000;background:#fff;font-size:${small}mm;font-weight:700;text-align:center">${m.loyalty.map(([k,v])=>esc(k)+': '+esc(v)).join(' &nbsp;|&nbsp; ')}</div>`:'';
+ const hair='<div style="border-top:0.25mm dashed #000;margin:0.9mm 0"></div>';
+ const solid='<div style="border-top:0.3mm solid #000;margin:0.8mm 0"></div>';
+ const lab=(t,r)=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:2mm;margin-top:0.6mm"><span style="font-size:${small}mm;letter-spacing:.1em;text-transform:uppercase;font-weight:700">${esc(t)}</span>${r?`<span style="font-size:${small}mm;font-weight:700">${esc(r)}</span>`:''}</div>`;
+ const items=m.items.map(it=>`<div style="display:flex;justify-content:space-between;gap:2mm;margin-top:0.6mm;line-height:1.2"><div style="font-weight:600;font-size:${body}mm;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">${esc(it.name)}<div style="font-weight:400;font-size:${small}mm;color:#000">${esc(it.detail)}</div></div><div style="white-space:nowrap;font-weight:600;font-size:${body}mm">${esc(it.amt)}</div></div>`).join('');
+ const line=(k,v)=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:2mm;font-weight:400;font-size:${body}mm;line-height:1.22"><span>${esc(k)}</span><span style="white-space:nowrap">${esc(v)}</span></div>`;
+ const pts=m.loyalty.length?`<div style="margin-top:1mm;padding:0.8mm 2mm;border:0.3mm solid #000;color:#000;background:#fff;font-size:${small}mm;font-weight:700;text-align:center">${m.loyalty.map(([k,v])=>esc(k)+': '+esc(v)).join(' &nbsp;|&nbsp; ')}</div>`:'';
 
- const pw=p; const sh=Math.max(-8,Math.min(8,+lsGet('cmw-bill-shift')||0)); const side=p==58?2.0:2.5; const padX='1mm '+Math.max(0,side-sh)+'mm 2.5mm '+Math.max(0,side+sh)+'mm';
+ const metaMap={};m.meta.forEach(([k,v])=>{metaMap[k]=v});
+ const custLine=[metaMap['Customer'],metaMap['Mobile']].filter(Boolean).join(' · ');
+
+ const pw=p==58?54:75; const sh=Math.max(-8,Math.min(8,+lsGet('cmw-bill-shift')||0)); const side=0.5; const padX='1mm '+Math.max(0,side-sh)+'mm 3mm '+Math.max(0,side+sh)+'mm';
  return (noPage?'':`<style id="pgsz">@page{margin:0;size:${p}mm auto}</style>`)+
-  `<div class="tbill" style="width:${pw}mm;margin:0;box-sizing:border-box;padding:${padX};background:#fff;color:#000;${SANS};font-size:${body}mm;line-height:1.2;-webkit-print-color-adjust:exact;print-color-adjust:exact">`+
-  `<div style="border:0.9mm double #000;padding:1.8mm 2mm;box-sizing:border-box">`+
+  `<div class="tbill" style="width:${pw}mm;margin:0 auto;box-sizing:border-box;padding:${padX};background:#fff;color:#000;${SANS};font-size:${body}mm;line-height:1.2;-webkit-print-color-adjust:exact;print-color-adjust:exact"><div style="padding:0.5mm 0.5mm 1mm;box-sizing:border-box">`+
   `<div style="text-align:center">`+
-  `<div class="tt" style="font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif;font-weight:700;-webkit-text-stroke:0.1mm #000;font-size:${titleFs}mm;line-height:1;letter-spacing:0.25em;padding-left:0.25em;text-transform:uppercase;margin:0 auto 0.6mm;white-space:nowrap">${esc(bTitle)}</div>`+
-  (bSubtitle?`<div style="font-weight:600;font-size:${subFs}mm;letter-spacing:0.35em;padding-left:0.35em;margin-top:0.4mm;text-transform:uppercase">${esc(bSubtitle)}</div>`:'')+
+  `<div class="tt" style="font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif;font-weight:700;-webkit-text-stroke:0.1mm #000;font-size:${p==58?5.8:8}mm;line-height:1;letter-spacing:0.3em;padding-left:0.3em;text-transform:uppercase;margin:0 auto 0.8mm;white-space:nowrap">${esc(bTitle)}</div>`+
+  (bSubtitle?`<div style="font-weight:600;font-size:${subFs}mm;letter-spacing:0.4em;margin-top:0.6mm;text-transform:uppercase">${esc(bSubtitle)}</div>`:'')+
   `<div style="margin-top:0.8mm;font-size:${addrFs}mm;line-height:1.25;font-weight:400;color:#000">`+
   (m.addr.length>2?[m.addr[0],m.addr.slice(1).join(' · ')]:m.addr).map(t=>`<div style="overflow-wrap:anywhere">${esc(t)}</div>`).join('')+
-  `</div>`+
-  `</div>`+
+  `</div></div>`+
   solid+
-  `<div style="text-align:center;font-size:${small}mm;letter-spacing:0.2em;font-weight:700;padding:0.2mm 0">TAX INVOICE</div>`+
-  solid+
-  m.meta.map(([k,v])=>kv(k,v)).join('')+
+  `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:2mm;font-size:${small}mm;line-height:1.2"><span style="font-weight:700">TAX INVOICE · ${esc(metaMap['Invoice']||'')}</span><span style="text-align:right;white-space:nowrap">${esc(metaMap['Date']||'')}</span></div>`+
+  (metaMap['Cashier']||custLine?`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:2mm;font-size:${small}mm;line-height:1.2;margin-top:0.3mm"><span>${metaMap['Cashier']?'Cashier: '+esc(metaMap['Cashier']):''}</span><span style="text-align:right;overflow-wrap:anywhere">${esc(custLine)}</span></div>`:'')+
   hair+lab('Items',m.pcs+' pcs')+items+
   hair+m.totals.map(([k,v])=>line(k,v)).join('')+
-  `<div style="display:flex;justify-content:space-between;align-items:baseline;font-weight:700;font-size:${totFs}mm;margin:0.8mm 0 0.4mm"><span>Total</span><span style="white-space:nowrap">${esc(m.total)}</span></div>`+
-  `<div style="font-size:${body}mm;font-weight:400">${m.paid.map(([k,v])=>esc(k)+' '+esc(v)).join(' · ')}</div>`+
+  `<div style="height:0.4mm"></div><div style="display:flex;justify-content:space-between;align-items:baseline;font-weight:700;font-size:${totFs}mm"><span>Total</span><span style="white-space:nowrap">${esc(m.total)}</span></div>`+
+  `<div style="margin-top:0.6mm;font-size:${body}mm;font-weight:400">${m.paid.map(([k,v])=>esc(k)+' '+esc(v)).join(' · ')}</div>`+
   pts+
-  `<div style="display:flex;align-items:center;gap:2.5mm;margin-top:1.4mm"><svg viewBox="0 0 33 33" style="width:${qr}mm;height:${qr}mm;flex:none;display:block;shape-rendering:crispEdges"><path fill="#000" stroke="#000" stroke-width="0.08" d="${WA_QR_PATH}"/></svg><div style="font-size:${small}mm;min-width:0;line-height:1.25"><div style="font-weight:700">${esc(m.join[0].replace(/\*/g,'').trim())}</div><div>${esc(m.join[1])}</div><div>${esc(m.join[2])}</div></div></div>`+
-  (m.note?`<div style="margin-top:1.2mm;font-size:${small}mm;text-align:center;font-weight:400">${esc(m.note)}</div>`:'')+
+  `<div style="display:flex;align-items:center;gap:2.8mm;margin-top:1.6mm"><svg viewBox="0 0 33 33" style="width:${qr}mm;height:${qr}mm;flex:none;display:block;shape-rendering:crispEdges"><path fill="#000" stroke="#000" stroke-width="0.08" d="${WA_QR_PATH}"/></svg><div style="font-size:${small}mm;min-width:0;line-height:1.25"><div style="font-weight:700">JOIN WHATSAPP COMMUNITY</div><div>Scan QR for offers &amp; new arrivals.</div>${m.note?`<div style="border-top:0.25mm solid #000;margin-top:0.8mm;padding-top:0.6mm;font-weight:400">${esc(m.note)}</div>`:''}</div></div>`+
   `</div></div>`;
 }
 function showReceipt(b){
@@ -2144,7 +2141,7 @@ function buildInvoicePdfBase64(b,thermal){
  var m=billModel(b);
  // 80mm thermal receipt proportions in PDF points (226.8pt = 80mm, scaled neatly to 260pt width for crisp mobile reading)
  /* thermal=true: exact 80mm (or 58mm) wide page with tight margins, for printing from a phone; otherwise the wider WhatsApp layout */
- var W=thermal?(m.paper==58?164.4:226.8):260,M=thermal?(m.paper==58?15:20):18,CW=W-2*M,y=0;
+ var W=thermal?(m.paper==58?164.4:226.8):260,M=thermal?(m.paper==58?6:7):18,CW=W-2*M,y=0;
  var mm=2.8346,P58=m.paper==58;
  /* thermal sizes = the printed bill's sizes in points (same as thermalBody) */
  var S_BODY=thermal?(P58?3.0:3.5)*mm:9.5,S_SMALL=thermal?(P58?2.6:3.0)*mm:8.5,S_SM2=thermal?S_SMALL:8.2,S_TAX=thermal?S_SMALL:8.8,S_ADDR=thermal?(P58?2.5:2.9)*mm:8.5,S_TOT=thermal?(P58?4.6:5.8)*mm:17.5,S_SUB=thermal?(P58?2.6:3.2)*mm:9.2;
@@ -2247,29 +2244,21 @@ function buildInvoicePdfBase64(b,thermal){
   y-=thermal?4:8;
  }
 
- // 8. WhatsApp Community QR code on left + invitation copy on right (exact WA_QR_PATH)
+ // 8. Split QR & Exchange Policy (#59): QR on left, WhatsApp invite + divider + return policy on right
  var qrSize=thermal?(P58?22:26)*mm:80;
  var qrTopY=y;
  ops.push({t:'qr',x:M,y:qrTopY-qrSize,size:qrSize});
  var rx=M+qrSize+10,rw=W-M-rx,ry=qrTopY-10;
- var joinLines=[
-  String(m.join[0]||'JOIN OUR WHATSAPP COMMUNITY').replace(/\*/g,'').trim(),
-  String(m.join[1]||''),
-  String(m.join[2]||'')
- ];
- joinLines.forEach(function(jl){
-  if(!jl)return;
-  pdfWrapPx(jl,rw,S_SM2,'F1').forEach(function(wl){txt(rx,ry,S_SM2,'F1',wl);ry-=thermal?S_SM2*1.3:10.5});
- });
- y=Math.min(qrTopY-qrSize,ry)-(thermal?9:14);
-
- // 9. Footer note & closing line
+ pdfWrapPx('JOIN WHATSAPP COMMUNITY',rw,S_SM2,'F2').forEach(function(wl){txt(rx,ry,S_SM2,'F2',wl);ry-=thermal?S_SM2*1.25:10.5});
+ pdfWrapPx('Scan QR for offers & new arrivals.',rw,S_SM2,'F1').forEach(function(wl){txt(rx,ry,S_SM2,'F1',wl);ry-=thermal?S_SM2*1.25:10.5});
  if(m.note){
-  pdfWrapPx(m.note,CW-6,S_SM2,'F1').forEach(function(wl){txtC(y,S_SM2,'F1',wl);y-=thermal?S_SM2*1.25:11});
-  y-=6;
+  ry-=2;
+  ops.push({t:'line',y:ry+4,lw:0.55,dash:false,g:0});
+  ry-=6;
+  pdfWrapPx(m.note,rw,S_SM2,'F1').forEach(function(wl){txt(rx,ry,S_SM2,'F1',wl);ry-=thermal?S_SM2*1.25:10.5});
  }
- if(!thermal){txtC(y,8.5,'F1','Thank you for shopping with us');}
- y-=thermal?0:6;
+ y=Math.min(qrTopY-qrSize,ry)-(thermal?6:12);
+ if(!thermal){txtC(y,8.5,'F1','Thank you for shopping with us');y-=6;}
 
  // Fit page height cleanly around content
  var topPad=thermal?18:20,botPad=thermal?18:20;
@@ -2277,9 +2266,6 @@ function buildInvoicePdfBase64(b,thermal){
  var shift=H-topPad;
 
  var cmds=[];
- var fOut=thermal?(P58?9:13.5):11,fIn=fOut+2.5,fTB=thermal?10:5;
- cmds.push('q 0 G 0.8 w '+fOut.toFixed(2)+' '+fTB+' m '+(W-fOut).toFixed(2)+' '+fTB+' l '+(W-fOut).toFixed(2)+' '+(H-fTB)+' l '+fOut.toFixed(2)+' '+(H-fTB)+' l h S Q');
- cmds.push('q 0 G 0.6 w '+fIn.toFixed(2)+' '+(fTB+2.5)+' m '+(W-fIn).toFixed(2)+' '+(fTB+2.5)+' l '+(W-fIn).toFixed(2)+' '+(H-fTB-2.5)+' l '+fIn.toFixed(2)+' '+(H-fTB-2.5)+' l h S Q');
  ops.forEach(function(o){
   var yy=o.y+shift;
   if(o.t==='txt'){
