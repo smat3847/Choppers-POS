@@ -2147,7 +2147,7 @@ function buildInvoicePdfBase64(b,thermal){
  var m=billModel(b);
  // 80mm thermal receipt proportions in PDF points (226.8pt = 80mm, scaled neatly to 260pt width for crisp mobile reading)
  /* thermal=true: exact 80mm (or 58mm) wide page with tight margins, for printing from a phone; otherwise the wider WhatsApp layout */
- var W=thermal?(m.paper==58?136:200):260,M=thermal?(m.paper==58?6:8.5):18,CW=W-2*M,y=0;
+ var W=thermal?(m.paper==58?134:194):260,M=thermal?(m.paper==58?5.5:7.5):18,CW=W-2*M,y=0;
  var mm=2.8346,P58=m.paper==58;
  /* thermal sizes = the printed bill's sizes in points (same as thermalBody) */
  var S_BODY=thermal?(P58?2.8:3.2)*mm:9.5,S_SMALL=thermal?(P58?2.4:2.8)*mm:8.5,S_SM2=thermal?S_SMALL:8.2,S_TAX=thermal?S_SMALL:8.8,S_ADDR=thermal?(P58?2.3:2.6)*mm:8.5,S_TOT=thermal?(P58?4.4:5.2)*mm:17.5,S_SUB=thermal?(P58?2.4:2.9)*mm:9.2;
@@ -2279,14 +2279,14 @@ function buildInvoicePdfBase64(b,thermal){
  y-=thermal?0:6;
 
  // Fit page height cleanly around content
- var topPad=thermal?12:20,botPad=thermal?18:20;
+ var topPad=thermal?12:20,botPad=thermal?32:20;
  var H=Math.ceil(-y+topPad+botPad);
  var shift=H-topPad;
 
  var cmds=[];
- var fOut=thermal?(P58?1.5:1.5):11,fIn=fOut+2.4,fTB=thermal?4:5;
- cmds.push('q 0 G 1.0 w '+fOut.toFixed(2)+' '+fTB+' m '+(W-fOut).toFixed(2)+' '+fTB+' l '+(W-fOut).toFixed(2)+' '+(H-fTB)+' l '+fOut.toFixed(2)+' '+(H-fTB)+' l h S Q');
- cmds.push('q 0 G 1.0 w '+fIn.toFixed(2)+' '+(fTB+2.6)+' m '+(W-fIn).toFixed(2)+' '+(fTB+2.6)+' l '+(W-fIn).toFixed(2)+' '+(H-fTB-2.6)+' l '+fIn.toFixed(2)+' '+(H-fTB-2.6)+' l h S Q');
+ var fOut=thermal?(P58?0.5:0.5):11,fIn=fOut+2.4,fTop=thermal?4:5,fBot=thermal?24:5;
+ cmds.push('q 0 G 1.0 w '+fOut.toFixed(2)+' '+fBot+' m '+(W-fOut).toFixed(2)+' '+fBot+' l '+(W-fOut).toFixed(2)+' '+(H-fTop)+' l '+fOut.toFixed(2)+' '+(H-fTop)+' l h S Q');
+ cmds.push('q 0 G 1.0 w '+fIn.toFixed(2)+' '+(fBot+2.6)+' m '+(W-fIn).toFixed(2)+' '+(fBot+2.6)+' l '+(W-fIn).toFixed(2)+' '+(H-fTop-2.6)+' l '+fIn.toFixed(2)+' '+(H-fTop-2.6)+' l h S Q');
  ops.forEach(function(o){
   var yy=o.y+shift;
   if(o.t==='txt'){
