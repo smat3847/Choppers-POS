@@ -2186,7 +2186,7 @@ function buildInvoicePdfBase64(b,thermal){
  }else{
   if(thermal){var tsz=m.paper==58?17:24;txtC(y-tsz*0.78,tsz,'F2',bTitle,m.paper==58?2:3);y-=tsz*0.78+14}else{txtC(y,20,'F2',bTitle,2.4);y-=16}
  }
- if(bSub){txtC(y,S_SUB,'F1',bSub,thermal?S_SUB*0.4:3.4);y-=16}else{y-=4}
+ if(bSub){txtC(y,S_SUB,'F1',bSub,thermal?S_SUB*0.35:3.4);y-=thermal?11:16}else{y-=4}
  (thermal&&m.addr.length>2?[m.addr[0],m.addr.slice(1).join('  ·  ')]:m.addr).forEach(function(line){
   pdfWrapPx(line,CW-8,S_ADDR,'F1').forEach(function(wl){txtC(y,S_ADDR,'F1',wl);y-=thermal?S_ADDR*1.25:11.5});
  });
@@ -2194,9 +2194,9 @@ function buildInvoicePdfBase64(b,thermal){
 
  // 2. TAX INVOICE · Invoice No banner between solid lines
  var mmMap={};m.meta.forEach(function(kv){mmMap[kv[0]]=kv[1]});
- hline(y,0.7,false,0);y-=thermal?9:12;
+ hline(y,0.85,false,0);y-=thermal?9:12;
  txtC(y,S_TAX,'F1','TAX INVOICE - '+(mmMap['Invoice']||''),thermal?S_TAX*0.16:1.4);y-=thermal?4:6;
- hline(y,0.7,false,0);y-=thermal?9:14;
+ hline(y,0.85,false,0);y-=thermal?9:14;
 
  // 3. Compact Date | Cashier and Customer | Mobile rows
  txt(M,y,S_SMALL,'F1',mmMap['Date']||'');
@@ -2235,8 +2235,8 @@ function buildInvoicePdfBase64(b,thermal){
   y-=thermal?S_BODY*1.2:13.5;
  });
  y-=thermal?7:8;
- txt(M,y,S_TOT,'F1','Total');
- txtR(W-M,y,S_TOT,'F1',m.total);
+ txt(M,y,S_TOT,'F2','Total');
+ txtR(W-M,y,S_TOT,'F2',m.total);
  y-=thermal?15:17;
 
  // 6. Paid by line
@@ -2279,7 +2279,7 @@ function buildInvoicePdfBase64(b,thermal){
  y-=thermal?0:6;
 
  // Fit page height cleanly around content
- var topPad=thermal?14:20,botPad=thermal?14:20;
+ var topPad=thermal?12:20,botPad=thermal?18:20;
  var H=Math.ceil(-y+topPad+botPad);
  var shift=H-topPad;
 
