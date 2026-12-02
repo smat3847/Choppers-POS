@@ -1606,8 +1606,8 @@ function thermalBody(b,noPage){
  const SANS="font-family:Arial,Helvetica,'Segoe UI',Roboto,-apple-system,sans-serif;-webkit-font-smoothing:antialiased";
  const hair='<div style="border-top:0.3mm dashed #000;margin:0.9mm 0"></div>';
  const solid='<div style="border-top:0.35mm solid #000;margin:0.8mm 0"></div>';
- const lab=(t,r)=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:2mm;margin-top:0.5mm"><span style="font-size:${small}mm;letter-spacing:.1em;text-transform:uppercase;font-weight:700">${esc(t)}</span>${r?`<span style="font-size:${small}mm;font-weight:700">${esc(r)}</span>`:''}</div>`;
- const items=m.items.map(it=>`<div style="display:flex;justify-content:space-between;gap:2mm;margin-top:0.6mm;line-height:1.2"><div style="font-weight:600;font-size:${body}mm;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">${esc(it.name)}<div style="font-weight:400;font-size:${small}mm;color:#000">${esc(it.detail)}</div></div><div style="white-space:nowrap;font-weight:600;font-size:${body}mm">${esc(it.amt)}</div></div>`).join('');
+ const lab=(t,r)=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:2mm;margin-top:0.5mm"><span style="font-size:${small}mm;letter-spacing:.1em;text-transform:uppercase;font-weight:400">${esc(t)}</span>${r?`<span style="font-size:${small}mm;font-weight:400">${esc(r)}</span>`:''}</div>`;
+ const items=m.items.map(it=>`<div style="display:flex;justify-content:space-between;gap:2mm;margin-top:0.6mm;line-height:1.2"><div style="font-weight:400;font-size:${body}mm;flex:1 1 auto;min-width:0;overflow-wrap:anywhere">${esc(it.name)}<div style="font-weight:400;font-size:${small}mm;color:#000">${esc(it.detail)}</div></div><div style="white-space:nowrap;font-weight:400;font-size:${body}mm">${esc(it.amt)}</div></div>`).join('');
  const line=(k,v)=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:2mm;font-weight:400;font-size:${body}mm;line-height:1.22"><span>${esc(k)}</span><span style="white-space:nowrap">${esc(v)}</span></div>`;
  const pts=m.loyalty.length?`<div style="margin-top:1mm;padding:0.8mm 1.5mm;border:0.35mm solid #000;color:#000;background:#fff;font-size:${small}mm;font-weight:700;text-align:center">${m.loyalty.map(([k,v])=>esc(k)+': '+esc(v)).join(' &nbsp;|&nbsp; ')}</div>`:'';
 
@@ -1626,14 +1626,14 @@ function thermalBody(b,noPage){
   (m.addr.length>2?[m.addr[0],m.addr.slice(1).join(' · ')]:m.addr).map(t=>`<div style="overflow-wrap:anywhere">${esc(t)}</div>`).join('')+
   `</div></div>`+
   solid+
-  `<div style="text-align:center;font-size:${small}mm;letter-spacing:0.18em;font-weight:800;padding:0.2mm 0">TAX INVOICE · ${esc(metaMap['Invoice']||'')}</div>`+
+  `<div style="text-align:center;font-size:${small}mm;letter-spacing:0.18em;font-weight:400;padding:0.2mm 0">TAX INVOICE · ${esc(metaMap['Invoice']||'')}</div>`+
   solid+
   `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:2mm;font-size:${small}mm;line-height:1.2"><span>${esc(metaMap['Date']||'')}</span><span style="text-align:right">${metaMap['Cashier']?'Cashier: '+esc(metaMap['Cashier']):''}</span></div>`+
   (custLine?`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:2mm;font-size:${small}mm;line-height:1.2;margin-top:0.3mm"><span>${esc(metaMap['Customer']||'')}</span><span style="text-align:right">${esc(metaMap['Mobile']||'')}</span></div>`:'')+
   hair+lab('Items',m.pcs+' pcs')+items+
   hair+m.totals.map(([k,v])=>line(k,v)).join('')+
   `<div style="display:flex;justify-content:space-between;align-items:baseline;font-weight:700;font-size:${totFs}mm;margin:0.8mm 0 0.4mm"><span>Total</span><span style="white-space:nowrap">${esc(m.total)}</span></div>`+
-  `<div style="font-size:${body}mm;font-weight:400">${m.paid.map(([k,v])=>esc(k)+' '+esc(v)).join(' · ')}</div>`+
+  `<div style="font-size:${body}mm;font-weight:400">${b.due>0?m.paid.map(([k,v])=>esc(k)+' '+esc(v)).join(' · '):'Paid by '+esc(b.mode||'Cash')}</div>`+
   pts+
   `<div style="display:flex;align-items:center;gap:2.5mm;margin-top:1.4mm"><svg viewBox="0 0 33 33" style="width:${qr}mm;height:${qr}mm;flex:none;display:block;shape-rendering:crispEdges"><path fill="#000" stroke="#000" stroke-width="0.08" d="${WA_QR_PATH}"/></svg><div style="font-size:${small}mm;min-width:0;line-height:1.25"><div style="font-weight:700">${esc(m.join[0].replace(/\*/g,'').trim())}</div><div>${esc(m.join[1])}</div><div>${esc(m.join[2])}</div></div></div>`+
   (m.note?`<div style="margin-top:1.2mm;font-size:${small}mm;text-align:center;font-weight:400">${esc(m.note)}</div>`:'')+
@@ -2236,7 +2236,7 @@ function buildInvoicePdfBase64(b,thermal){
  y-=thermal?15:17;
 
  // 6. Paid by line
- txt(M,y,S_BODY,'F1',m.paid.map(function(kv){return kv[0]+' '+kv[1]}).join(' - '));
+ txt(M,y,S_BODY,'F1',b.due>0?m.paid.map(function(kv){return kv[0]+' '+kv[1]}).join(' - '):('Paid by '+(b.mode||'Cash')));
  y-=12;
 
  // 7. Rounded black loyalty points pill bar
