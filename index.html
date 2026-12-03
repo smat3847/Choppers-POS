@@ -191,9 +191,14 @@ nav button .ic{display:none}
 #p-bill #itemsCard #cart{overflow-x:hidden!important;width:100%}
 #cart .ci{border-radius:8px;padding:8px 4px;margin:0;width:100%;box-sizing:border-box;transition:background .15s}
 #cart .ci:hover{background:color-mix(in srgb,var(--tx) 3.5%,transparent)}
-body[data-tab="bill"] #p-bill #itemsCard .ci{gap:10px!important;grid-template-columns:minmax(0,1fr) auto auto auto!important}
+body[data-tab="bill"] #p-bill #itemsCard .ci{gap:8px 10px!important;grid-template-columns:minmax(0,1fr) auto auto auto!important;align-items:center!important}
 body[data-tab="bill"] #p-bill #itemsCard .ci>div:nth-child(2){min-width:60px!important}
 body[data-tab="bill"] #p-bill #itemsCard .ci>div:nth-child(4){min-width:auto!important}
+@media(max-width:700px){
+ body[data-tab="bill"] #p-bill #itemsCard .ci{grid-template-columns:minmax(0,1fr) auto!important;gap:8px 10px!important;align-items:center!important}
+ body[data-tab="bill"] #p-bill #itemsCard .ci>div:nth-child(2){min-width:auto!important}
+ body.authed[data-tab="bill"] .saveRow #go{display:none!important}
+}
 #cart .qty{gap:5px}
 #cart .qty button{width:32px;height:32px;font-size:16px}
 #cart .qty input{width:48px;min-height:32px;padding:4px 6px;font-size:13.5px}
@@ -235,7 +240,7 @@ body[data-tab="bill"] #p-bill #itemsCard .ci>div:nth-child(4){min-width:auto!imp
   <div class="row"><div><label>Selling price ₹ (incl. GST)</label><input id="pPrice" aria-label="Selling price including GST" type="number" min="0"></div>
   <div><label>GST %</label><input id="pTax" aria-label="GST percent" type="number" min="0" value="5"></div></div>
   <button class="btn" id="pSave">Save product</button> <button class="btn g" id="pClr">Clear</button></div>
- <div class="card"><input id="iq" aria-label="Filter products" placeholder="Filter products…"><div class="wrap"><table><thead><tr><th scope="col">SKU</th><th scope="col">Item</th><th scope="col">Price</th><th scope="col"></th></tr></thead><tbody id="ib"></tbody></table></div></div>
+ <div class="card"><input id="iq" aria-label="Filter products" placeholder="Search any product, SKU, or category…"><div id="invBar" style="display:none;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 4px"></div><div class="wrap"><table><thead id="ih"><tr><th scope="col">SKU</th><th scope="col">Item</th><th scope="col">Price</th><th scope="col"></th></tr></thead><tbody id="ib"></tbody></table></div></div>
 </section>
 
 <section class="pg" id="p-cust"><div class="card">
@@ -1736,14 +1741,51 @@ $('pSave').onclick=async()=>{
  }
 };
 
+let _invCat=null;
 function rInv(){
  const q=$('iq').value.toLowerCase().trim();
- const ps=[];for(let i=0;i<S.products.length;i++){const p=S.products[i];if(!q||(p._q||p.name.toLowerCase()).includes(q))ps.push(p);if(ps.length>=100&&q)break}
- const view=ps.slice(0,100);
- $('ib').innerHTML=view.map(p=>`<tr><td>${esc(p.sku)}</td><td><b>${esc(p.name)}</b><div class="mu">${esc(p.cat||'')}</div></td><td>${fm(p.price)}</td><td style="white-space:nowrap"><button class="btn g s" data-e="${p.id}" aria-label="Edit ${esc(p.name)}">Edit</button> <button class="btn g s" data-x="${p.id}" aria-label="Delete ${esc(p.name)}">Delete</button></td></tr>`).join('')+(ps.length>100?`<tr><td colspan="4" class="mu" style="text-align:center;padding:10px">Showing 100 items. Type to narrow search.</td></tr>`:'')||'<tr><td colspan="4" class="mu">No products yet. Add your first item above.</td></tr>';
- if(!$('cats').children.length)$('cats').innerHTML=[...new Set(S.products.map(p=>p.cat).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join('')}
+ const bar=$('invBar'),hd=$('ih');
+ if(!$('cats').children.length)$('cats').innerHTML=[...new Set(S.products.map(p=>p.cat).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join('');
+ if(!q&&_invCat===null){
+  if(bar){bar.style.display='none';bar.innerHTML=''}
+  if(hd)hd.innerHTML='<tr><th scope="col">Category</th><th scope="col">Items</th><th scope="col">Price range</th><th scope="col"></th></tr>';
+  const map=new Map();
+  for(let i=0;i<S.products.length;i++){
+   const p=S.products[i],k=(p.cat||'').trim()||'Uncategorized';
+   let g=map.get(k);
+   if(!g){g={cat:k,count:0,min:p.price,max:p.price};map.set(k,g)}
+   g.count++;
+   if(p.price<g.min)g.min=p.price;
+   if(p.price>g.max)g.max=p.price;
+  }
+  const cats=[...map.values()].sort((a,b)=>a.cat.localeCompare(b.cat));
+  $('ib').innerHTML=cats.map(g=>`<tr tabindex="0" data-cat="${esc(g.cat)}" style="cursor:pointer"><td><b>${esc(g.cat)}</b></td><td>${g.count} item${g.count===1?'':'s'}</td><td>${g.min===g.max?fm(g.min):fm(g.min)+' – '+fm(g.max)}</td><td style="text-align:right"><button class="btn g s" type="button" data-cat="${esc(g.cat)}">View</button></td></tr>`).join('')||'<tr><td colspan="4" class="mu">No products yet. Add your first item above.</td></tr>';
+  return;
+ }
+ if(bar){
+  if(!q&&_invCat!==null){
+   bar.style.display='flex';
+   bar.innerHTML=`<button class="btn g s" type="button" id="invBack">← All categories</button><span class="mu" style="font-size:12px">${esc(_invCat)}</span>`;
+   $('invBack').onclick=()=>{_invCat=null;rInv()};
+  }else{
+   bar.style.display='none';bar.innerHTML='';
+  }
+ }
+ if(hd)hd.innerHTML='<tr><th scope="col">SKU</th><th scope="col">Item</th><th scope="col">Price</th><th scope="col"></th></tr>';
+ const ps=[];
+ for(let i=0;i<S.products.length;i++){
+  const p=S.products[i];
+  if(q){if(!(p._q||p.name.toLowerCase()).includes(q))continue;if(ps.length>=100)break}
+  else if(_invCat!==null){const k=(p.cat||'').trim()||'Uncategorized';if(k!==_invCat)continue}
+  ps.push(p);
+ }
+ const view=ps.slice(0,150);
+ $('ib').innerHTML=view.map(p=>`<tr><td>${esc(p.sku)}</td><td><b>${esc(p.name)}</b><div class="mu">${esc(p.cat||'')}</div></td><td>${fm(p.price)}</td><td style="white-space:nowrap"><button class="btn g s" data-e="${p.id}" aria-label="Edit ${esc(p.name)}">Edit</button> <button class="btn g s" data-x="${p.id}" aria-label="Delete ${esc(p.name)}">Delete</button></td></tr>`).join('')+(ps.length>150?`<tr><td colspan="4" class="mu" style="text-align:center;padding:10px">Showing 150 items. Type to narrow search.</td></tr>`:'')||'<tr><td colspan="4" class="mu">No matching products.</td></tr>';
+}
 let iqT=null;$('iq').oninput=()=>{clearTimeout(iqT);iqT=setTimeout(rInv,80)};
 $('ib').onclick=async e=>{const t=e.target;
+ const catEl=t.closest('[data-cat]');
+ if(catEl&&!t.dataset.e&&!t.dataset.x){_invCat=catEl.dataset.cat;rInv();return}
  if(t.dataset.e){const p=prod(t.dataset.e);pf.forEach((f,i)=>$(f).value=p[['sku','name','cat','price','tax'][i]]??'');editing=p.id;$('pSku').disabled=true;$('pTitle').textContent='Edit product';scrollTo({top:0,behavior:'smooth'})}
  if(t.dataset.x){if(t.dataset.s!=='1'){t.dataset.s='1';t.textContent='Sure?';return}
   const p=prod(t.dataset.x);if(!p)return;
@@ -2098,7 +2140,15 @@ if(bar&&go&&cart&&tots){
  mo.observe(cart,{childList:true,subtree:true});mo.observe(tots,{childList:true,subtree:true});
  mo.observe(go,{attributes:true,childList:true,characterData:true,subtree:true});
  if(grid)mo.observe(grid,{attributes:true,attributeFilter:['style']});
- btn.onclick=function(){go.click()};
+ var _mbHoldT=null,_mbHoldFired=false;
+ var clrMb=function(){if(_mbHoldT){clearTimeout(_mbHoldT);_mbHoldT=null}};
+ btn.addEventListener('pointerdown',function(e){
+  if(e.button&&e.button!==0)return;
+  _mbHoldFired=false;clrMb();
+  _mbHoldT=setTimeout(function(){_mbHoldT=null;_mbHoldFired=true;if(typeof submitGhost==='function')submitGhost()},650);
+ });
+ ['pointerup','pointercancel','pointerleave'].forEach(function(ev){btn.addEventListener(ev,clrMb)});
+ btn.onclick=function(e){if(_mbHoldFired){_mbHoldFired=false;e.preventDefault();return}go.click()};
  upd();
 }
 (function(){function warm(){if(!document.body.classList.contains('authed'))return;document.removeEventListener('pointerdown',warm,true);document.removeEventListener('keydown',warm,true);try{if(!audioCtx&&(window.AudioContext||window.webkitAudioContext))audioCtx=new(window.AudioContext||window.webkitAudioContext)();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume()}catch(e){}}
