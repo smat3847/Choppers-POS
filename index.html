@@ -227,14 +227,14 @@ body[data-tab="bill"] #p-bill #itemsCard .ci>div:nth-child(4){min-width:auto!imp
 <div id="cInfo" aria-live="polite"></div>
 <datalist id="phones"></datalist></div>
 <div class="card" id="addCard"><h2>2 · Add item</h2>
-   <div style="display:flex;gap:8px;align-items:center"><input id="q" aria-label="Scan barcode or type item name" placeholder="Scan barcode or type item name…" autocomplete="off" style="flex:1 1 0;min-width:0"><button class="btn g ico-btn" id="camScanBtn" type="button" title="Scan barcode with camera" aria-label="Scan barcode with camera" style="min-height:44px;min-width:44px;flex:0 0 auto"><svg viewBox="0 0 24 24"><path d="M4 7h3l2-2h6l2 2h3v12H4V7z"/><circle cx="12" cy="13" r="3.5"/></svg></button></div><div id="res"></div></div>
+   <div style="position:relative;width:100%"><input id="q" aria-label="Scan barcode or type item name" placeholder="Scan barcode or type item name…" autocomplete="off" style="width:100%;padding-right:44px;box-sizing:border-box"><button id="camScanBtn" type="button" title="Scan barcode with camera" aria-label="Scan barcode with camera" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;padding:6px;margin:0;color:var(--mu);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-width:34px;min-height:34px"><svg viewBox="0 0 24 24" style="width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none"><path d="M4 7h3l2-2h6l2 2h3v12H4V7z"/><circle cx="12" cy="13" r="3.5"/></svg></button></div><div id="res"></div></div>
  <div class="card" id="itemsCard"><h2>Items in this bill</h2><div id="cart"></div><div id="itemsFoot"><span><span class="mu">Items</span> <b id="itemsN">0</b></span><span><span class="mu">Total</span> <b id="itemsTot">₹0</b></span></div></div>
  <div class="card" id="sumCard"><h2>3 · Payment and total</h2>
   <div class="row" style="margin-top:10px">
    <div><label>Bill discount</label><input id="bd" aria-label="Bill discount" type="number" min="0" value="0"></div>
    <div><label>Type</label><select id="bdT" aria-label="Discount type"><option value="%">%</option><option value="₹">₹ flat</option></select></div><div><label>Redeem points</label><input id="pRedeem" aria-label="Redeem points" type="number" min="0" placeholder="0"><div class="mu" id="pAvail" style="margin-top:4px"></div></div><div><label>Exchange ₹</label><input id="exAmt" aria-label="Exchange amount in rupees" type="number" min="0" placeholder="0"></div>
    </div><div class="row"><div style="flex-basis:100%"><label class="payLbl">Payment</label><select id="pay" style="display:none"><option>Cash</option><option>UPI</option><option>Card</option><option>Split</option></select><div class="seg" id="paySeg" role="group" aria-label="Payment mode"><button class="on" data-v="Cash">Cash</button><button data-v="UPI">UPI</button><button data-v="Card">Card</button><button data-v="Split">Split</button></div></div></div>
-  <div id="cashCalcRow" style="margin:-4px 0 12px;padding:10px 12px;border:1px solid var(--bd);border-radius:6px">
+  <div id="cashCalcRow" style="display:none;margin:-4px 0 12px;padding:10px 12px;border:1px solid var(--bd);border-radius:6px">
    <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">
     <div style="flex:1 1 130px;min-width:0"><label for="cashGiven">Cash received (change calculator)</label><input id="cashGiven" type="number" min="0" inputmode="numeric" placeholder="Enter cash given" style="width:100%;box-sizing:border-box"></div>
     <div style="display:flex;gap:5px;flex-wrap:wrap;flex:0 0 auto">
@@ -1291,9 +1291,10 @@ $('cart').onclick=e=>{const a=e.target.dataset.a,i=S.cart.find(x=>x.id===e.targe
  if(a==='x')S.cart=S.cart.filter(x=>x!==i);rCart()};
 $('cart').onchange=e=>{if(e.target.dataset.a==='d'){const i=S.cart.find(x=>x.id===e.target.dataset.id);i.disc=Math.min(100,Math.max(0,+e.target.value||0));rCart()}};
 ['bd','bdT'].forEach(i=>$(i).oninput=rCart);
+let _cashCalcOpen=false,_lastCashTap=0;
 function updPayHelpers(grand){
  const m=$('pay').value;
- if($('cashCalcRow'))$('cashCalcRow').style.display=m==='Cash'?'block':'none';
+ if($('cashCalcRow'))$('cashCalcRow').style.display=(m==='Cash'&&_cashCalcOpen)?'block':'none';
  if($('splitRow'))$('splitRow').style.display=m==='Split'?'block':'none';
  if($('paidRow'))$('paidRow').style.display=m==='Credit'?'flex':'none';
  if(m==='Cash'&&$('cashChange')){
@@ -1318,7 +1319,18 @@ function resolvedPayMode(grand){
  return {ok:true,mode:`Cash ${sc} + ${om} ${grand-sc}`};
 }
 $('pay').onchange=()=>updPayHelpers(calc().grand);
-$('paySeg').onclick=e=>{const v=e.target.dataset.v;if(!v)return;$('pay').value=v;$('pay').onchange();[...$('paySeg').children].forEach(b=>b.classList.toggle('on',b.dataset.v===v))};
+$('paySeg').onclick=e=>{
+ const v=e.target.dataset.v;if(!v)return;
+ const was=$('pay').value,now=Date.now();
+ if(v==='Cash'&&was==='Cash'){
+  if(now-_lastCashTap<=380){_cashCalcOpen=!_cashCalcOpen;_lastCashTap=0;updPayHelpers(calc().grand)}
+  else{_lastCashTap=now}
+  return;
+ }
+ _lastCashTap=v==='Cash'?now:0;
+ if(v!=='Cash')_cashCalcOpen=false;
+ $('pay').value=v;$('pay').onchange();[...$('paySeg').children].forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+};
 if($('cashGiven'))$('cashGiven').oninput=()=>updPayHelpers(calc().grand);
 if($('splitCash'))$('splitCash').oninput=()=>updPayHelpers(calc().grand);
 if($('splitOther'))$('splitOther').onchange=()=>updPayHelpers(calc().grand);
@@ -1402,7 +1414,7 @@ function setPay(v){
  $('pay').value=v;$('pay').onchange();[...$('paySeg').children].forEach(b=>b.classList.toggle('on',b.dataset.v===v));
 }
 function setBusy(on){busy=on;$('go').disabled=on;$('gs').disabled=on;$('go').classList.toggle('loading',on);$('gs').classList.toggle('loading',on)}
-function clearForm(){S.editBill=null;S.cart=[];$('bd').value=0;$('bdT').value='%';$('pRedeem').value=0;$('exAmt').value=0;if($('cashGiven'))$('cashGiven').value='';if($('splitCash'))$('splitCash').value='';setPay('Cash');if($('paid'))$('paid').value=0;setCust('','');refreshInvNo();rCart()}
+function clearForm(){S.editBill=null;S.cart=[];$('bd').value=0;$('bdT').value='%';$('pRedeem').value=0;$('exAmt').value=0;_cashCalcOpen=false;_lastCashTap=0;if($('cashGiven'))$('cashGiven').value='';if($('splitCash'))$('splitCash').value='';setPay('Cash');if($('paid'))$('paid').value=0;setCust('','');refreshInvNo();rCart()}
 /* Starts a fresh invoice: clears the items, customer, discount, points, exchange and payment, leaves edit mode,
    and shows the next invoice number. Numbers are never reused. */
 function resetInvoice(){
