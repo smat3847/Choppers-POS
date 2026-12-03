@@ -227,7 +227,7 @@ body[data-tab="bill"] #p-bill #itemsCard .ci>div:nth-child(4){min-width:auto!imp
 <div id="cInfo" aria-live="polite"></div>
 <datalist id="phones"></datalist></div>
 <div class="card" id="addCard"><h2>2 · Add item</h2>
-   <input id="q" aria-label="Scan barcode or type item name" placeholder="Scan barcode or type item name…" autocomplete="off"><div id="res"></div></div>
+   <div style="display:flex;gap:8px;align-items:center"><input id="q" aria-label="Scan barcode or type item name" placeholder="Scan barcode or type item name…" autocomplete="off" style="flex:1 1 0;min-width:0"><button class="btn g ico-btn" id="camScanBtn" type="button" title="Scan barcode with camera" aria-label="Scan barcode with camera" style="min-height:44px;min-width:44px;flex:0 0 auto"><svg viewBox="0 0 24 24"><path d="M4 7h3l2-2h6l2 2h3v12H4V7z"/><circle cx="12" cy="13" r="3.5"/></svg></button></div><div id="res"></div></div>
  <div class="card" id="itemsCard"><h2>Items in this bill</h2><div id="cart"></div><div id="itemsFoot"><span><span class="mu">Items</span> <b id="itemsN">0</b></span><span><span class="mu">Total</span> <b id="itemsTot">₹0</b></span></div></div>
  <div class="card" id="sumCard"><h2>3 · Payment and total</h2>
   <div class="row" style="margin-top:10px">
@@ -452,6 +452,24 @@ function playBeep(){
   osc.start();osc.stop(audioCtx.currentTime+0.06);
  }catch(e){}
 }
+function playErrorBeep(){
+ if(S.cfg.beep===false)return;
+ try{
+  if(!audioCtx&&(window.AudioContext||window.webkitAudioContext))audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+  if(!audioCtx)return;
+  if(audioCtx.state==='suspended')audioCtx.resume();
+  const t=audioCtx.currentTime;
+  [0,0.13].forEach(off=>{
+   const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+   osc.connect(gain);gain.connect(audioCtx.destination);
+   osc.type='sawtooth';
+   osc.frequency.setValueAtTime(220,t+off);
+   gain.gain.setValueAtTime(0.11,t+off);
+   gain.gain.exponentialRampToValueAtTime(0.001,t+off+0.08);
+   osc.start(t+off);osc.stop(t+off+0.08);
+  });
+ }catch(e){}
+}
 
 // --- Sync Status Badge & Queue Management ---
 let syncQueue=[];
@@ -531,7 +549,7 @@ let pendingSaves=0;
   }else if(back){const b=back;back=null;setTimeout(()=>{if(b&&b.focus&&document.body.contains(b))b.focus()},40)}
  }).observe(m,{attributes:true,attributeFilter:['class']});
  document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&m.classList.contains('on')){m.classList.remove('on');return}
+  if(e.key==='Escape'&&m.classList.contains('on')){if(typeof stopCamScan==='function')stopCamScan();m.classList.remove('on');return}
   if(e.key==='Enter'&&e.target&&e.target.matches&&e.target.matches('tr[data-b],tr[data-c],.res')){e.preventDefault();e.target.click();return}
 
   // Functional POS Keyboard Shortcuts:
@@ -1076,6 +1094,114 @@ function exactHit(q){
  return S._bySku.get(t)||S._byName.get(t)||null}
 function unambiguous(q,hit){const t=q.trim().toLowerCase();return !S.products.some(p=>p!==hit&&((p._skuL||String(p.sku).toLowerCase()).startsWith(t)||(p._nameL||String(p.name).trim().toLowerCase()).startsWith(t)))}
 function addScanned(hit){addItem(hit);$('q').value='';$('res').innerHTML='';playBeep();toast('Added '+hit.name);$('q').focus()}
+// Global Scan-Anywhere protection: routes rapid USB/Bluetooth scanner bursts to billing even if another field is focused
+(function(){
+ let buf='',lastT=0,tgt=null,preVal='';
+ const rst=()=>{buf='';tgt=null;preVal=''};
+ document.addEventListener('keydown',e=>{
+  if(!document.body.classList.contains('authed')||document.body.dataset.tab!=='bill'||$('modal').classList.contains('on')){rst();return}
+  const ae=document.activeElement;
+  if(ae&&ae.id==='q'){rst();return}
+  if(ae&&(ae.id==='cSearch'||ae.id==='invNo')){rst();return}
+  const now=performance.now();
+  if(e.key==='Enter'){
+   if(buf.length>=3&&now-lastT<80){
+    e.preventDefault();e.stopPropagation();
+    const code=buf.trim();
+    if(tgt&&typeof tgt.value==='string'&&tgt!==document.body){tgt.value=preVal}
+    rst();
+    const hit=exactHit(code);
+    if(hit){addScanned(hit)}
+    else{playErrorBeep();toast('Item not found: '+code)}
+    return;
+   }
+   rst();return;
+  }
+  if(e.key.length===1&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+   if(now-lastT>45){
+    buf=e.key;
+    tgt=(ae&&ae!==document.body&&typeof ae.value==='string')?ae:null;
+    preVal=tgt?tgt.value:'';
+   }else{
+    buf+=e.key;
+   }
+   lastT=now;
+  }else if(e.key!=='Shift'){
+   rst();
+  }
+ },true);
+})();
+// Phone Camera Barcode Scanner (native BarcodeDetector with ZXing fallback for iPhone Safari)
+let _camStream=null,_camRaf=0,_camZx=null,_camLast='',_camLastT=0;
+function stopCamScan(){
+ if(_camRaf){cancelAnimationFrame(_camRaf);_camRaf=0}
+ if(_camZx){try{_camZx.reset()}catch(e){}_camZx=null}
+ if(_camStream){try{_camStream.getTracks().forEach(t=>t.stop())}catch(e){}_camStream=null}
+}
+function loadZxing(){
+ if(window.ZXing&&window.ZXing.BrowserMultiFormatReader)return Promise.resolve(window.ZXing);
+ return new Promise((res,rej)=>{
+  const s=document.createElement('script');
+  s.src='https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';
+  s.onload=()=>window.ZXing?res(window.ZXing):rej(new Error('Scanner library failed'));
+  s.onerror=()=>rej(new Error('Could not load camera scanner'));
+  document.head.appendChild(s);
+ });
+}
+function handleCamCode(raw){
+ const code=String(raw||'').trim();if(!code)return;
+ const now=Date.now();
+ if(code===_camLast&&now-_camLastT<1300)return;
+ _camLast=code;_camLastT=now;
+ const hit=exactHit(code);
+ const st=$('scanStat');
+ if(hit){
+  addItem(hit);playBeep();toast('Added '+hit.name);
+  if(st)st.textContent='Added: '+hit.name+' ('+hit.sku+')';
+ }else{
+  playErrorBeep();
+  if(st)st.textContent='Not found: '+code;
+ }
+}
+async function openCamScan(){
+ stopCamScan();
+ $('mbox').innerHTML=`<h2>Scan barcode</h2>
+  <div style="position:relative;border-radius:6px;overflow:hidden;background:#000;margin-bottom:10px">
+   <video id="scanVid" playsinline autoplay muted style="width:100%;max-height:280px;object-fit:cover;display:block"></video>
+   <div style="position:absolute;left:10%;right:10%;top:50%;height:2px;background:rgba(255,255,255,.75);box-shadow:0 0 6px #000;pointer-events:none"></div>
+  </div>
+  <div id="scanStat" class="mu" style="text-align:center;margin-bottom:10px">Starting camera…</div>
+  <button class="btn g big" id="mc" type="button">Done</button>`;
+ $('modal').classList.add('on');
+ $('mc').onclick=()=>{stopCamScan();$('modal').classList.remove('on')};
+ const vid=$('scanVid'),st=$('scanStat');
+ try{
+  if('BarcodeDetector' in window){
+   _camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+   vid.srcObject=_camStream;await vid.play();
+   if(st)st.textContent='Point camera at barcode…';
+   const det=new BarcodeDetector({formats:['code_128','ean_13','ean_8','upc_a','upc_e','code_39','qr_code']});
+   const tick=async()=>{
+    if(!_camStream)return;
+    try{const res=await det.detect(vid);if(res&&res.length)handleCamCode(res[0].rawValue)}catch(e){}
+    _camRaf=requestAnimationFrame(tick);
+   };
+   _camRaf=requestAnimationFrame(tick);
+   return;
+  }
+  if(st)st.textContent='Loading scanner…';
+  const ZX=await loadZxing();
+  if(!$('modal').classList.contains('on'))return;
+  _camZx=new ZX.BrowserMultiFormatReader();
+  if(st)st.textContent='Point camera at barcode…';
+  await _camZx.decodeFromConstraints({video:{facingMode:{ideal:'environment'}}},vid,(res,err)=>{
+   if(res&&res.getText)handleCamCode(res.getText());
+  });
+ }catch(e){
+  if(st)st.textContent='Camera unavailable: '+(e.message||'Allow camera permission');
+ }
+}
+if($('camScanBtn'))$('camScanBtn').onclick=openCamScan;
 let searchRaf=null,lastQKeyTime=0,isScannerBurst=false;
 $('q').addEventListener('keydown',e=>{
  const now=performance.now();
@@ -1089,7 +1215,7 @@ $('q').addEventListener('keydown',e=>{
   if(hit){addScanned(hit);return}
   const r=search();
   if(r.length===1)addScanned(r[0]);
-  else if(!r.length)toast('Item not found: '+q);
+  else if(!r.length){playErrorBeep();toast('Item not found: '+q)}
  }
 });
 let lastSearchQ='';
@@ -1725,7 +1851,7 @@ function showReceipt(b){
   }finally{btn.disabled=false;btn.classList.remove('loading')}
  };
 }
-$('modal').onclick=e=>{if(e.target.id==='modal')$('modal').classList.remove('on')};
+$('modal').onclick=e=>{if(e.target.id==='modal'){if(typeof stopCamScan==='function')stopCamScan();$('modal').classList.remove('on')}};
 
 /* inventory */
 const pf=['pSku','pName','pCat','pPrice','pTax'];
