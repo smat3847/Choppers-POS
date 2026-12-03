@@ -1507,7 +1507,7 @@ async function printInvoice(b){
    if(!pw2){toast('Allow pop-ups for this site, then tap Print again');return}
    try{pw2.document.title=b.ghost?'Invoice':('Receipt '+b.inv);pw2.document.body.style.cssText='font:16px Arial;padding:24px';pw2.document.body.textContent='Preparing bill…'}catch(e){}
    if(typeof window.choppersBillPdfBase64!=='function')throw new Error('pdf module not ready');
-   const ti=b.ghost?null:await thermalTitleImg(S.cfg.paper==58?58:80),b64=window.choppersBillPdfBase64(b,ti?{title:ti}:true),bin=atob(b64),u8=new Uint8Array(bin.length);
+   const ti=await thermalTitleImg(S.cfg.paper==58?58:80),b64=window.choppersBillPdfBase64(b,ti?{title:ti}:true),bin=atob(b64),u8=new Uint8Array(bin.length);
    for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
    const purl=URL.createObjectURL(new Blob([u8],{type:'application/pdf'}));
    pw2.location.href=purl;setTimeout(()=>URL.revokeObjectURL(purl),300000);toast('Bill PDF ready: tap Share, then Print');return;
@@ -1586,7 +1586,7 @@ function billModel(b){
  const paid=[['Paid by '+b.mode,b.paid.toFixed(2)]];
  if(b.due>0)paid.push(['Balance due',b.due.toFixed(2)]);
  const loyalty=(!ghost&&cu)?[...(b.earned>0?[['Points earned','+'+b.earned]]:[]),['Points balance',String(cu.points||0)]]:[];
- return{paper,w,ghost,name:ghost?'':String(S.cfg.name||'').toUpperCase(),addr:ghost?[]:[S.cfg.addr,S.cfg.phone&&'Ph: '+S.cfg.phone,S.cfg.gst&&'GSTIN: '+S.cfg.gst].filter(Boolean),
+ return{paper,w,ghost,name:String(S.cfg.name||'').toUpperCase(),addr:[S.cfg.addr,S.cfg.phone&&'Ph: '+S.cfg.phone,(!ghost&&S.cfg.gst)&&'GSTIN: '+S.cfg.gst].filter(Boolean),
   meta,items,pcs,totals,total:b.total.toFixed(2),paid,loyalty,note:S.cfg.note||'',join:WA_MSG};
 }
 function wrapText(t,w){const out=[];let line='';
@@ -1625,8 +1625,8 @@ function escpos(b){
  const hw=m.w/2,nl=[];
  m.name.split(/\s+/).filter(Boolean).forEach(x=>{if(nl.length&&(nl[nl.length-1]+' '+x).length<=hw)nl[nl.length-1]+=' '+x;else nl.push(x)});
  add([0x1b,0x40,0x1b,0x61,1]);
- if(!m.ghost){add([0x1b,0x45,1,0x1d,0x21,0x11]);nl.forEach(x=>add(e.encode(x+'\n')));add([0x1d,0x21,0,0x1b,0x45,0]);
- m.addr.forEach(t=>wrapText(t,m.w).forEach(x=>add(e.encode(x+'\n'))));}
+ add([0x1b,0x45,1,0x1d,0x21,0x11]);nl.forEach(x=>add(e.encode(x+'\n')));add([0x1d,0x21,0,0x1b,0x45,0]);
+ m.addr.forEach(t=>wrapText(t,m.w).forEach(x=>add(e.encode(x+'\n'))));
  add([0x1b,0x61,0]);
  billLines(m).forEach(([t,bold])=>{add([0x1b,0x45,bold?1:0]);add(e.encode(t+'\n'))});
  add([0x1b,0x45,0]);
@@ -1668,15 +1668,13 @@ function thermalBody(b,noPage){
   `<div class="tbill" style="width:${pw}mm;margin:0 auto;box-sizing:border-box;padding:${padX};background:#fff;color:#000;${SANS};font-size:${body}mm;line-height:1.2;-webkit-print-color-adjust:exact;print-color-adjust:exact">`+
   `<div style="border:0.55mm solid #000;padding:0.8mm;box-sizing:border-box;break-inside:avoid;page-break-inside:avoid">`+
   `<div style="border:0.55mm solid #000;padding:1.6mm 1.8mm;box-sizing:border-box">`+
-  (m.ghost?'':(
-   `<div style="text-align:center">`+
-   `<div class="tt" style="font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif;font-weight:700;-webkit-text-stroke:0.1mm #000;font-size:${titleFs}mm;line-height:1;letter-spacing:0.25em;padding-left:0.25em;text-transform:uppercase;margin:0 auto 0.6mm;white-space:nowrap">${esc(bTitle)}</div>`+
-   (bSubtitle?`<div style="font-weight:600;font-size:${subFs}mm;letter-spacing:0.35em;padding-left:0.35em;margin-top:0.4mm;text-transform:uppercase">${esc(bSubtitle)}</div>`:'')+
-   `<div style="margin-top:0.8mm;font-size:${addrFs}mm;line-height:1.25;font-weight:400;color:#000">`+
-   (m.addr.length>2?[m.addr[0],m.addr.slice(1).join(' · ')]:m.addr).map(t=>`<div style="overflow-wrap:anywhere">${esc(t)}</div>`).join('')+
-   `</div></div>`+
-   solid
-  ))+
+  `<div style="text-align:center">`+
+  `<div class="tt" style="font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif;font-weight:700;-webkit-text-stroke:0.1mm #000;font-size:${titleFs}mm;line-height:1;letter-spacing:0.25em;padding-left:0.25em;text-transform:uppercase;margin:0 auto 0.6mm;white-space:nowrap">${esc(bTitle)}</div>`+
+  (bSubtitle?`<div style="font-weight:600;font-size:${subFs}mm;letter-spacing:0.35em;padding-left:0.35em;margin-top:0.4mm;text-transform:uppercase">${esc(bSubtitle)}</div>`:'')+
+  `<div style="margin-top:0.8mm;font-size:${addrFs}mm;line-height:1.25;font-weight:400;color:#000">`+
+  (m.addr.length>2?[m.addr[0],m.addr.slice(1).join(' · ')]:m.addr).map(t=>`<div style="overflow-wrap:anywhere">${esc(t)}</div>`).join('')+
+  `</div></div>`+
+  solid+
   `<div style="text-align:center;font-size:${small}mm;letter-spacing:0.18em;font-weight:400;padding:0.2mm 0">${m.ghost?'INVOICE':'TAX INVOICE · '+esc(metaMap['Invoice']||'')}</div>`+
   solid+
   `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:2mm;font-size:${small}mm;line-height:1.2"><span>${esc(metaMap['Date']||'')}</span><span style="text-align:right">${metaMap['Cashier']?'Cashier: '+esc(metaMap['Cashier']):''}</span></div>`+
@@ -2260,29 +2258,25 @@ function buildInvoicePdfBase64(b,thermal){
 
  // 1. Brand header (custom CHOPPERS logo centered above MENS WEAR)
  y=0;
- if(!m.ghost){
-  var timg=thermal&&typeof thermal==='object'?thermal.title:null;
-  var img=timg||(!thermal&&typeof SHOP_LOGO_B64==='string'&&SHOP_LOGO_B64.length>100?{b64:SHOP_LOGO_B64,w:SHOP_LOGO_W,h:SHOP_LOGO_H}:null);
-  var hasLogo=!!img;
-  var logoW=timg?Math.min(timg.wpt,CW-4):148,logoH=hasLogo?(timg?(timg.hpt*(logoW/timg.wpt)):logoW*SHOP_LOGO_H/SHOP_LOGO_W):0;
-  if(hasLogo){
-   ops.push({t:'logo',x:ML+(CW-logoW)/2,y:y-logoH,w:logoW,h:logoH});
-   y-=logoH+(timg?4:13);
-  }else{
-   if(thermal){var tsz=m.paper==58?17:24;txtC(y-tsz*0.78,tsz,'F2',bTitle,m.paper==58?2:3);y-=tsz*0.78+14}else{txtC(y,20,'F2',bTitle,2.4);y-=16}
-  }
-  if(bSub){txtC(y,S_SUB,'F1',bSub,thermal?S_SUB*0.35:3.4);y-=thermal?11:16}else{y-=4}
-  (thermal&&m.addr.length>2?[m.addr[0],m.addr.slice(1).join('  ·  ')]:m.addr).forEach(function(line){
-   pdfWrapPx(line,CW-8,S_ADDR,'F1').forEach(function(wl){txtC(y,S_ADDR,'F1',wl);y-=thermal?S_ADDR*1.25:11.5});
-  });
-  y-=thermal?3:5;
+ var timg=thermal&&typeof thermal==='object'?thermal.title:null;
+ var img=timg||(!thermal&&typeof SHOP_LOGO_B64==='string'&&SHOP_LOGO_B64.length>100?{b64:SHOP_LOGO_B64,w:SHOP_LOGO_W,h:SHOP_LOGO_H}:null);
+ var hasLogo=!!img;
+ var logoW=timg?Math.min(timg.wpt,CW-4):148,logoH=hasLogo?(timg?(timg.hpt*(logoW/timg.wpt)):logoW*SHOP_LOGO_H/SHOP_LOGO_W):0;
+ if(hasLogo){
+  ops.push({t:'logo',x:ML+(CW-logoW)/2,y:y-logoH,w:logoW,h:logoH});
+  y-=logoH+(timg?4:13);
  }else{
-  y-=thermal?8:10;
+  if(thermal){var tsz=m.paper==58?17:24;txtC(y-tsz*0.78,tsz,'F2',bTitle,m.paper==58?2:3);y-=tsz*0.78+14}else{txtC(y,20,'F2',bTitle,2.4);y-=16}
  }
+ if(bSub){txtC(y,S_SUB,'F1',bSub,thermal?S_SUB*0.35:3.4);y-=thermal?11:16}else{y-=4}
+ (thermal&&m.addr.length>2?[m.addr[0],m.addr.slice(1).join('  ·  ')]:m.addr).forEach(function(line){
+  pdfWrapPx(line,CW-8,S_ADDR,'F1').forEach(function(wl){txtC(y,S_ADDR,'F1',wl);y-=thermal?S_ADDR*1.25:11.5});
+ });
+ y-=thermal?3:5;
 
  // 2. TAX INVOICE · Invoice No banner between solid lines
  var mmMap={};m.meta.forEach(function(kv){mmMap[kv[0]]=kv[1]});
- if(!m.ghost){hline(y,0.85,false,0);y-=thermal?9:12;}
+ hline(y,0.85,false,0);y-=thermal?9:12;
  txtC(y,S_TAX,'F1',m.ghost?'INVOICE':('TAX INVOICE - '+(mmMap['Invoice']||'')),thermal?S_TAX*0.16:1.4);y-=thermal?4:6;
  hline(y,0.85,false,0);y-=thermal?9:14;
 
