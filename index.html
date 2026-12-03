@@ -208,7 +208,7 @@ body[data-tab="bill"] #p-bill #itemsCard .ci>div:nth-child(4){min-width:auto!imp
 @media(min-width:640px){.cat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .cat-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:18px 10px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);cursor:pointer;text-align:center;transition:border-color .15s,background .15s}
 .cat-card:hover,.cat-card:active{border-color:var(--tx);background:color-mix(in srgb,var(--tx) 4%,transparent)}
-.cat-card svg{width:28px;height:28px;stroke:var(--bd);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.cat-card svg{width:28px;height:28px;stroke:var(--mu);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 .cat-card b{font-size:12px;letter-spacing:.1em;text-transform:uppercase;pointer-events:none}
 .ico-btn{min-height:34px;min-width:34px;padding:6px 8px;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle}
 .ico-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
@@ -286,7 +286,7 @@ body[data-tab="bill"] #p-bill #itemsCard .ci>div:nth-child(4){min-width:auto!imp
  </div>
  <div id="lCatGrid" class="cat-grid" style="display:none"></div>
  <div id="lInvBar" style="display:none;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 4px"></div>
- <div class="wrap" id="lWrap"><table><thead><tr><th scope="col">Item</th><th scope="col">Price</th><th scope="col" style="text-align:right">Labels</th></tr></thead><tbody id="lb"></tbody></table></div></div></section>
+ <div class="wrap" id="lWrap"><table><thead><tr><th scope="col">Item</th><th scope="col" style="text-align:right">Labels</th></tr></thead><tbody id="lb"></tbody></table></div></div></section>
 
 <section class="pg" id="p-set"><div class="card"><h2>Store &amp; receipt settings</h2>
  <div class="row"><div><label>Store name</label><input id="sName" aria-label="Shop name"></div><div><label>Phone</label><input id="sPhone" aria-label="Shop phone"></div></div>
@@ -2293,11 +2293,11 @@ function rLab(force){
   ps.push(p);
  }
  const view=ps.slice(0,150);
- const backRow=(!q&&(_labCat!==null||_labSelOnly))?`<tr><td colspan="3" style="text-align:center;padding:10px"><button class="btn g s" type="button" data-lback="1">← Back to categories</button></td></tr>`:'';
+ const backRow=(!q&&(_labCat!==null||_labSelOnly))?`<tr><td colspan="2" style="text-align:center;padding:10px"><button class="btn g s" type="button" data-lback="1">← Back to categories</button></td></tr>`:'';
  $('lb').innerHTML=(view.map(p=>{
   const v=S.lab.q[p.id]|0;
-  return `<tr><td><b>${esc(p.name)}</b><div class="mu">${esc(p.sku)}</div></td><td>${fm(p.price)}</td><td style="text-align:right;white-space:nowrap"><div style="display:inline-flex;align-items:center;gap:4px;justify-content:flex-end"><input type="number" min="0" inputmode="numeric" style="width:54px;text-align:center;padding:6px 4px" data-id="${p.id}" aria-label="Copies of ${esc(p.name)}" value="${v||''}" placeholder="0"><button class="btn g s" type="button" data-ladd="2" data-id="${p.id}" style="min-height:34px;padding:4px 8px">+2</button><button class="btn g s" type="button" data-ladd="10" data-id="${p.id}" style="min-height:34px;padding:4px 8px">+10</button></div></td></tr>`;
- }).join('')+(ps.length>150?`<tr><td colspan="3" class="mu" style="text-align:center;padding:10px">Showing 150 items. Type to filter.</td></tr>`:'')+backRow)||'<tr><td colspan="3" class="mu">No matching items.</td></tr>';
+  return `<tr><td><b>${esc(p.name)}</b><div class="mu">${esc(p.sku)} · ${fm(p.price)}</div></td><td style="text-align:right;white-space:nowrap"><div style="display:inline-flex;align-items:center;gap:6px;justify-content:flex-end"><input type="number" min="0" inputmode="numeric" style="width:52px;min-height:36px;text-align:center;padding:4px" data-id="${p.id}" aria-label="Copies of ${esc(p.name)}" value="${v||''}" placeholder="0"><button class="btn g s" type="button" data-ladd="2" data-id="${p.id}" style="min-height:36px;padding:4px 9px">+2</button><button class="btn g s" type="button" data-ladd="10" data-id="${p.id}" style="min-height:36px;padding:4px 9px">+10</button></div></td></tr>`;
+ }).join('')+(ps.length>150?`<tr><td colspan="2" class="mu" style="text-align:center;padding:10px">Showing 150 items. Type to filter.</td></tr>`:'')+backRow)||'<tr><td colspan="2" class="mu">No matching items.</td></tr>';
  prevLab();
 }
 let lqT=null;$('lq').oninput=()=>{clearTimeout(lqT);lqT=setTimeout(()=>rLab(true),80)};$('lSize').onchange=prevLab;
