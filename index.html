@@ -1742,31 +1742,30 @@ $('pSave').onclick=async()=>{
 };
 
 let _invCat=null;
+function invReset(){_invCat=null;if($('iq'))$('iq').value='';rInv()}
 function rInv(){
  const q=$('iq').value.toLowerCase().trim();
  const bar=$('invBar'),hd=$('ih');
  if(!$('cats').children.length)$('cats').innerHTML=[...new Set(S.products.map(p=>p.cat).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join('');
  if(!q&&_invCat===null){
   if(bar){bar.style.display='none';bar.innerHTML=''}
-  if(hd)hd.innerHTML='<tr><th scope="col">Category</th><th scope="col">Items</th><th scope="col">Price range</th><th scope="col"></th></tr>';
+  if(hd)hd.innerHTML='<tr><th scope="col">Category</th><th scope="col">Items</th><th scope="col"></th></tr>';
   const map=new Map();
   for(let i=0;i<S.products.length;i++){
-   const p=S.products[i],k=(p.cat||'').trim()||'Uncategorized';
+   const p=S.products[i],k=((p.cat||'').trim()||'Uncategorized').toUpperCase();
    let g=map.get(k);
-   if(!g){g={cat:k,count:0,min:p.price,max:p.price};map.set(k,g)}
+   if(!g){g={cat:k,count:0};map.set(k,g)}
    g.count++;
-   if(p.price<g.min)g.min=p.price;
-   if(p.price>g.max)g.max=p.price;
   }
   const cats=[...map.values()].sort((a,b)=>a.cat.localeCompare(b.cat));
-  $('ib').innerHTML=cats.map(g=>`<tr tabindex="0" data-cat="${esc(g.cat)}" style="cursor:pointer"><td><b>${esc(g.cat)}</b></td><td>${g.count} item${g.count===1?'':'s'}</td><td>${g.min===g.max?fm(g.min):fm(g.min)+' – '+fm(g.max)}</td><td style="text-align:right"><button class="btn g s" type="button" data-cat="${esc(g.cat)}">View</button></td></tr>`).join('')||'<tr><td colspan="4" class="mu">No products yet. Add your first item above.</td></tr>';
+  $('ib').innerHTML=cats.map(g=>`<tr tabindex="0" data-cat="${esc(g.cat)}" style="cursor:pointer"><td><b>${esc(g.cat)}</b></td><td>${g.count} item${g.count===1?'':'s'}</td><td style="text-align:right"><button class="btn g s" type="button" data-cat="${esc(g.cat)}">View</button></td></tr>`).join('')||'<tr><td colspan="3" class="mu">No products yet. Add your first item above.</td></tr>';
   return;
  }
  if(bar){
   if(!q&&_invCat!==null){
    bar.style.display='flex';
-   bar.innerHTML=`<button class="btn g s" type="button" id="invBack">← All categories</button><span class="mu" style="font-size:12px">${esc(_invCat)}</span>`;
-   $('invBack').onclick=()=>{_invCat=null;rInv()};
+   bar.innerHTML=`<button class="btn g s" type="button" data-back="1" id="invBack">← Back to categories</button><b style="font-size:12px;letter-spacing:.08em">${esc(_invCat)}</b>`;
+   $('invBack').onclick=invReset;
   }else{
    bar.style.display='none';bar.innerHTML='';
   }
@@ -1776,14 +1775,16 @@ function rInv(){
  for(let i=0;i<S.products.length;i++){
   const p=S.products[i];
   if(q){if(!(p._q||p.name.toLowerCase()).includes(q))continue;if(ps.length>=100)break}
-  else if(_invCat!==null){const k=(p.cat||'').trim()||'Uncategorized';if(k!==_invCat)continue}
+  else if(_invCat!==null){const k=((p.cat||'').trim()||'Uncategorized').toUpperCase();if(k!==_invCat)continue}
   ps.push(p);
  }
  const view=ps.slice(0,150);
- $('ib').innerHTML=view.map(p=>`<tr><td>${esc(p.sku)}</td><td><b>${esc(p.name)}</b><div class="mu">${esc(p.cat||'')}</div></td><td>${fm(p.price)}</td><td style="white-space:nowrap"><button class="btn g s" data-e="${p.id}" aria-label="Edit ${esc(p.name)}">Edit</button> <button class="btn g s" data-x="${p.id}" aria-label="Delete ${esc(p.name)}">Delete</button></td></tr>`).join('')+(ps.length>150?`<tr><td colspan="4" class="mu" style="text-align:center;padding:10px">Showing 150 items. Type to narrow search.</td></tr>`:'')||'<tr><td colspan="4" class="mu">No matching products.</td></tr>';
+ const backRow=(!q&&_invCat!==null)?`<tr><td colspan="4" style="text-align:center;padding:10px"><button class="btn g s" type="button" data-back="1">← Back to categories</button></td></tr>`:'';
+ $('ib').innerHTML=(view.map(p=>`<tr><td>${esc(p.sku)}</td><td><b>${esc(p.name)}</b><div class="mu">${esc(p.cat||'')}</div></td><td>${fm(p.price)}</td><td style="white-space:nowrap"><button class="btn g s" data-e="${p.id}" aria-label="Edit ${esc(p.name)}">Edit</button> <button class="btn g s" data-x="${p.id}" aria-label="Delete ${esc(p.name)}">Delete</button></td></tr>`).join('')+(ps.length>150?`<tr><td colspan="4" class="mu" style="text-align:center;padding:10px">Showing 150 items. Type to narrow search.</td></tr>`:'')+backRow)||'<tr><td colspan="4" class="mu">No matching products.</td></tr>';
 }
 let iqT=null;$('iq').oninput=()=>{clearTimeout(iqT);iqT=setTimeout(rInv,80)};
 $('ib').onclick=async e=>{const t=e.target;
+ if(t.closest('[data-back]')){invReset();return}
  const catEl=t.closest('[data-cat]');
  if(catEl&&!t.dataset.e&&!t.dataset.x){_invCat=catEl.dataset.cat;rInv();return}
  if(t.dataset.e){const p=prod(t.dataset.e);pf.forEach((f,i)=>$(f).value=p[['sku','name','cat','price','tax'][i]]??'');editing=p.id;$('pSku').disabled=true;$('pTitle').textContent='Edit product';scrollTo({top:0,behavior:'smooth'})}
