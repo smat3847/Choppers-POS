@@ -111,7 +111,7 @@ input:not([type=checkbox]):not([type=radio]),select{min-height:44px}
 .res{min-height:52px;align-items:center;padding:10px 6px}
 .seg button{min-height:44px}
 /* invoice bar: New bill sits left, next to the invoice number */
-#invBar .invrow{display:flex;align-items:center;justify-content:space-between;gap:16px}
+#invBar .invrow{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap}
 #invBar #invNo{font:600 22px/1.2 var(--serif);border:0;border-bottom:1px solid transparent;border-radius:0;outline:none;background:transparent;padding:0;margin:0;box-shadow:none;color:var(--tx);min-height:0;height:auto;width:140px}
 #invBar #invNo:focus,#invBar #invNo:focus-visible{box-shadow:none;border-bottom-color:var(--tx)}
 body #p-bill>#invBar .invrow{display:flex!important;justify-content:space-between!important;align-items:center}
@@ -221,7 +221,7 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(#invNo
 <nav id="nav" aria-label="Main sections"></nav>
 <main id="main-area" tabindex="-1">
 <section class="pg on" id="p-bill">
-<div class="card" id="invBar"><div class="invrow"><div><label id="invLabel">Invoice (new bill)</label><input id="invNo" aria-label="Invoice number. Type number and press Enter to search" value="S83527" autocomplete="off" spellcheck="false"></div><button class="btn g" id="reprintBtn" type="button" style="display:none" title="Reprint last bill (F8)">Reprint</button><button class="btn g" id="fNew" data-label="New bill">New bill</button></div></div>
+<div class="card" id="invBar"><div class="invrow"><div><label id="invLabel">Invoice (new bill)</label><input id="invNo" aria-label="Invoice number. Type number and press Enter to search" value="S83527" autocomplete="off" spellcheck="false"></div><div style="display:flex;gap:8px;flex:none"><button class="btn g" id="reprintBtn" type="button" style="display:none" title="Reprint last bill (F8)">Reprint</button><button class="btn g" id="fNew" data-label="New bill">New bill</button></div></div></div>
 <div id="invView" style="display:none"></div>
 <div class="grid two" id="billGrid">
   <div class="card" id="custCard"><h2>1 · Customer (optional)</h2>
@@ -263,13 +263,17 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(#invNo
 
 <section class="pg" id="p-inv">
  
- <div class="card"><h2 id="pTitle">Add product</h2><div class="row">
-  <div><label>SKU / barcode</label><input id="pSku" aria-label="SKU or barcode"></div>
-  <div><label for="pNameSel">Name</label><select id="pNameSel" aria-label="Product name"></select><input id="pName" aria-label="New product name" placeholder="Enter new product name" style="display:none;margin-top:6px"></div>
-  <div><label for="pCatSel">Category</label><select id="pCatSel" aria-label="Category"></select><input id="pCat" aria-label="New category" placeholder="Enter new category" style="display:none;margin-top:6px"></div></div>
-  <div class="row"><div><label>Selling price ₹ (incl. GST)</label><input id="pPrice" aria-label="Selling price including GST" type="number" min="0"></div>
-  <div><label>GST %</label><input id="pTax" aria-label="GST percent" type="number" min="0" value="5"></div></div>
-  <button class="btn" id="pSave">Save product</button> <button class="btn g" id="pClr">Clear</button></div>
+ <div class="card"><h2 id="pTitle">Add product</h2>
+  <div class="row"><div style="flex:1 1 100%"><label>SKU / barcode</label><input id="pSku" aria-label="SKU or barcode" placeholder="Scan or enter SKU"></div></div>
+  <div class="row">
+   <div style="flex:1 1 140px;min-width:0"><label for="pNameSel">Name</label><select id="pNameSel" aria-label="Product name"></select><input id="pName" aria-label="New product name" placeholder="Enter new product name" style="display:none;margin-top:6px"></div>
+   <div style="flex:1 1 140px;min-width:0"><label for="pCatSel">Category</label><select id="pCatSel" aria-label="Category"></select><input id="pCat" aria-label="New category" placeholder="Enter new category" style="display:none;margin-top:6px"></div>
+  </div>
+  <div class="row">
+   <div style="flex:1 1 140px;min-width:0"><label>Selling price ₹ (incl. GST)</label><input id="pPrice" aria-label="Selling price including GST" type="number" min="0" placeholder="0"></div>
+   <div style="flex:1 1 100px;min-width:0"><label>GST %</label><input id="pTax" aria-label="GST percent" type="number" min="0" value="5"></div>
+  </div>
+  <div style="display:flex;gap:10px"><button class="btn" id="pSave" style="flex:2">Save product</button><button class="btn g" id="pClr" style="flex:1">Clear</button></div></div>
  <div class="card"><input id="iq" aria-label="Filter products" placeholder="Search any product, SKU, or category…"><div id="pCatGrid" class="cat-grid" style="display:none"></div><div id="pInvBar" style="display:none;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 4px"></div><div class="wrap" id="pInvWrap"><table id="pInvTbl"><thead id="ih"><tr><th scope="col">SKU</th><th scope="col">Item</th><th scope="col">Price</th><th scope="col"></th></tr></thead><tbody id="ib"></tbody></table></div></div>
 </section>
 
@@ -562,7 +566,7 @@ const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const TABS=[['bill','Billing'],['inv','Products'],['cust','Customers'],['sales','Sales'],['lab','Labels'],['set','Settings']];
 const NAVIC={"bill": `<path d="M5 3v18l2.5-1.6L10 21l2-1.6 2 1.6 2.5-1.6L19 21V3l-2.5 1.6L14 3l-2 1.6L10 3 7.5 4.6z"/><path d="M9 9h6M9 13h6"/>`, "inv": `<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>`, "cust": `<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>`, "sales": `<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>`, "lab": `<path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1"/>`, "set": `<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>`};
 $('nav').innerHTML=TABS.map(t=>`<button data-t="${t[0]}"><span>${t[1]}</span></button>`).join('');
-function tab(t){document.querySelectorAll('.pg').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));document.body.dataset.tab=t;document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('on',b.dataset.t===t);b.setAttribute('aria-current',b.dataset.t===t?'page':'false')});if(t==='set')fillSet();if(t==='inv')rInv();if(t==='cust')rCust();if(t==='lab')rLab();if(t==='sales')refreshSales();if(t==='bill')setTimeout(()=>$('q').focus(),50)}
+function tab(t){document.querySelectorAll('.pg').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));document.body.dataset.tab=t;document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('on',b.dataset.t===t);b.setAttribute('aria-current',b.dataset.t===t?'page':'false')});if(t==='set')fillSet();if(t==='inv'){_invCat=null;rInv()}if(t==='lab'){_labCat=null;rLab(true)}if(t==='cust')rCust();if(t==='lab')rLab();if(t==='sales')refreshSales();if(t==='bill')setTimeout(()=>$('q').focus(),50)}
 $('nav').onclick=e=>{const b=e.target.closest('button');const t=b&&b.dataset.t;if(t)tab(t)};tab('bill');
 setInterval(()=>$('clock').textContent=DTF_CLOCK.format(Date.now()),15000);
 
@@ -1926,6 +1930,7 @@ function thermalBody(b,noPage){
 }
 function showReceipt(b){
  S.lastBillPrinted=b;
+ if($('reprintBtn'))$('reprintBtn').style.display='';
  const waOn=typeof window.choppersWaEnabled==='function'&&window.choppersWaEnabled();
  $('mbox').innerHTML=`<h2>Receipt · ${esc(b.inv)}</h2>
   <div style="display:flex;justify-content:center;overflow:auto;padding:2px 0 10px">${thermalBody(b,true)}</div>
@@ -1964,8 +1969,8 @@ function fillPSels(){
  const cats=[...new Set(S.products.map(p=>(p.cat||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
  const ns=$('pNameSel'),cs=$('pCatSel');
  const curN=$('pName')?$('pName').value:'',curC=$('pCat')?$('pCat').value:'';
- if(ns){ns.innerHTML=`<option value="">Select product name…</option>`+names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')+`<option value="__new__">+ Add new product…</option>`;if(curN)syncPSel('pNameSel','pName',curN)}
- if(cs){cs.innerHTML=`<option value="">Select category…</option>`+cats.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('')+`<option value="__new__">+ Add new category…</option>`;if(curC)syncPSel('pCatSel','pCat',curC)}
+ if(ns){ns.innerHTML=`<option value="">Select name…</option>`+names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')+`<option value="__new__">+ Add new product…</option>`;if(curN)syncPSel('pNameSel','pName',curN)}
+ if(cs){cs.innerHTML=`<option value="">Category…</option>`+cats.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('')+`<option value="__new__">+ Add new category…</option>`;if(curC)syncPSel('pCatSel','pCat',curC)}
 }
 if($('pNameSel'))$('pNameSel').onchange=()=>{const v=$('pNameSel').value;$('pName').style.display=v==='__new__'?'':'none';$('pName').value=v==='__new__'?'':v;if(v==='__new__')$('pName').focus()};
 if($('pCatSel'))$('pCatSel').onchange=()=>{const v=$('pCatSel').value;$('pCat').style.display=v==='__new__'?'':'none';$('pCat').value=v==='__new__'?'':v;if(v==='__new__')$('pCat').focus()};
@@ -2421,7 +2426,7 @@ function exportSalesPdf(){
 }
 if($('salesPdfBtn'))$('salesPdfBtn').onclick=exportSalesPdf;
 if($('salesXlsBtn'))$('salesXlsBtn').onclick=exportSalesExcel;
-let _labCat=null,_labSelOnly=false;
+let _labCat=null;
 function labStats(){
  let total=0,rows=0;
  for(const id in S.lab.q){const n=S.lab.q[id]|0;if(n>0){total+=n;rows++}}
@@ -2431,14 +2436,14 @@ function updLabBar(){
  const st=labStats();
  if($('lBatchTxt'))$('lBatchTxt').textContent=st.total?`${st.total} label${st.total===1?'':'s'} (${st.rows} row${st.rows===1?'':'s'})`:'0 labels selected';
 }
-function labReset(){_labCat=null;_labSelOnly=false;if($('lq'))$('lq').value='';rLab(true)}
+function labReset(){_labCat=null;if($('lq'))$('lq').value='';rLab(true)}
 function prevLab(){const p=S.products.find(x=>S.lab.q[x.id]>0)||S.products[0];const per=$('lSize').value==='a4'?1:2;$('lPrev').innerHTML=p?`<div style="display:flex;gap:${LGAP}mm;width:fit-content">${Array.from({length:per},()=>lblHtml(p)).join('')}</div>`:'<span class="mu">Add products in Stock first.</span>';updLabBar()}
 function rLab(force){
  const ae=document.activeElement;if(!force&&ae&&ae.closest&&ae.closest('#lb'))return;
  const q=$('lq').value.toLowerCase().trim();
  const grid=$('lCatGrid'),bar=$('lInvBar'),wrap=$('lWrap');
  updLabBar();
- if(!q&&_labCat===null&&!_labSelOnly){
+ if(!q&&_labCat===null){
   if(bar){bar.style.display='none';bar.innerHTML=''}
   if(wrap)wrap.style.display='none';
   if(grid){
@@ -2454,9 +2459,9 @@ function rLab(force){
  if(grid)grid.style.display='none';
  if(wrap)wrap.style.display='';
  if(bar){
-  if(!q&&(_labCat!==null||_labSelOnly)){
+  if(!q&&_labCat!==null){
    bar.style.display='flex';
-   bar.innerHTML=`<button class="btn g s" type="button" id="lBack">← Back to categories</button><b style="font-size:12px;letter-spacing:.08em">${_labSelOnly?'SELECTED':esc(_labCat)}</b>`;
+   bar.innerHTML=`<button class="btn g s" type="button" id="lBack">← Back to categories</button><b style="font-size:12px;letter-spacing:.08em">${esc(_labCat)}</b>`;
    $('lBack').onclick=labReset;
   }else{
    bar.style.display='none';bar.innerHTML='';
@@ -2465,13 +2470,12 @@ function rLab(force){
  const ps=[];
  for(let i=0;i<S.products.length;i++){
   const p=S.products[i];
-  if(_labSelOnly&&!((S.lab.q[p.id]|0)>0))continue;
   if(q){if(![p.sku,p.name,p.cat].join(' ').toLowerCase().includes(q))continue;if(ps.length>=100)break}
-  else if(!_labSelOnly&&_labCat!==null){const k=((p.cat||'').trim()||'Uncategorized').toUpperCase();if(k!==_labCat)continue}
+  else if(_labCat!==null){const k=((p.cat||'').trim()||'Uncategorized').toUpperCase();if(k!==_labCat)continue}
   ps.push(p);
  }
  const view=ps.slice(0,150);
- const backRow=(!q&&(_labCat!==null||_labSelOnly))?`<tr><td colspan="2" style="text-align:center;padding:10px"><button class="btn g s" type="button" data-lback="1">← Back to categories</button></td></tr>`:'';
+ const backRow=(!q&&_labCat!==null)?`<tr><td colspan="2" style="text-align:center;padding:10px"><button class="btn g s" type="button" data-lback="1">← Back to categories</button></td></tr>`:'';
  $('lb').innerHTML=(view.map(p=>{
   const v=S.lab.q[p.id]|0;
   return `<tr><td><b>${esc(p.name)}</b><div class="mu">${esc(p.sku)} · ${fm(p.price)}</div></td><td style="text-align:right;white-space:nowrap"><div style="display:inline-flex;align-items:center;gap:6px;justify-content:flex-end"><input type="number" min="0" inputmode="numeric" style="width:52px;min-height:36px;text-align:center;padding:4px" data-id="${p.id}" aria-label="Copies of ${esc(p.name)}" value="${v||''}" placeholder="0"><button class="btn g s" type="button" data-ladd="2" data-id="${p.id}" style="min-height:36px;padding:4px 9px">+2</button><button class="btn g s" type="button" data-ladd="10" data-id="${p.id}" style="min-height:36px;padding:4px 9px">+10</button></div></td></tr>`;
@@ -2479,9 +2483,7 @@ function rLab(force){
  prevLab();
 }
 let lqT=null;$('lq').oninput=()=>{clearTimeout(lqT);lqT=setTimeout(()=>rLab(true),80)};$('lSize').onchange=prevLab;
-if($('lCatGrid'))$('lCatGrid').onclick=e=>{const c=e.target.closest('[data-lcat]');if(c){_labCat=c.dataset.lcat;_labSelOnly=false;rLab(true)}};
-if($('lSelBtn'))$('lSelBtn').onclick=()=>{_labSelOnly=!_labSelOnly;rLab(true)};
-if($('lbGo'))$('lbGo').onclick=()=>$('lPrint').click();
+if($('lCatGrid'))$('lCatGrid').onclick=e=>{const c=e.target.closest('[data-lcat]');if(c){_labCat=c.dataset.lcat;rLab(true)}};
 $('lb').onclick=e=>{
  const t=e.target.closest('button');if(!t)return;
  if(t.dataset.lback){labReset();return}
@@ -2494,7 +2496,7 @@ $('lb').onclick=e=>{
  }
 };
 $('lb').oninput=e=>{if(e.target.dataset.id){S.lab.q[e.target.dataset.id]=Math.max(0,Math.round(+e.target.value||0));prevLab()}};
-$('lClr').onclick=()=>{S.lab.q={};_labSelOnly=false;rLab(true)};
+$('lClr').onclick=()=>{S.lab.q={};rLab(true)};
 let LAST=null;
 const LCSS=`*{box-sizing:border-box}body{margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}.lbl{background:#fff;color:#000;display:flex;flex-direction:column;justify-content:space-between;padding:1.2mm 1.6mm;overflow:hidden;line-height:1.1;break-inside:avoid;box-sizing:border-box}.lbl-top{display:flex;justify-content:space-between;align-items:flex-start;gap:2mm;flex:none}.lbl-price{font-family:Inter,Helvetica,Arial,sans-serif;font-weight:800;letter-spacing:-.03em;line-height:1;white-space:nowrap;flex:none}.lbl-brand{font-weight:700;letter-spacing:.1em;text-transform:uppercase;text-align:right;line-height:1.15;max-width:60%;min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.lbl-name{font-weight:500;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:.7mm;padding-bottom:.6mm;border-bottom:.25mm solid #000;line-height:1.2;flex:none}.lbl-bc{display:flex;flex-direction:column;align-items:stretch;justify-content:center;flex:1 1 auto;min-height:0;margin:.8mm 0 .5mm;width:100%}.lbl-bc svg{width:100%;flex:1 1 auto;height:0;min-height:8mm;max-height:none;display:block;shape-rendering:crispEdges}.lbl-sku{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;letter-spacing:.2em;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1;flex:none}.lg{display:flex;flex-wrap:wrap}.lrow{display:flex;gap:3mm;break-after:auto;break-inside:avoid;overflow:hidden;margin:0;padding:0}.lrow+.lrow{break-before:page;page-break-before:always}html,body{height:auto}`;
 async function dlDoc(){
@@ -2515,7 +2517,7 @@ const doLabels=dl=>{
  LAST={body,roll:!a4,name:'barcode-labels.html'};
  if(dl)return dlDoc();
  $('printArea').innerHTML=body;
- const resetLabs=()=>{S.lab.q={};_labSelOnly=false;rLab(true)};
+ const resetLabs=()=>{S.lab.q={};rLab(true)};
  if(!a4&&getSavedPrinterPort('barcode')){
   printSilentLabels(items,k).then(ok=>{
    if(ok){resetLabs();return}
@@ -2710,8 +2712,8 @@ function buildInvoicePdfBase64(b,thermal){
  var m=billModel(b);
  // 80mm thermal receipt proportions in PDF points (226.8pt = 80mm, scaled neatly to 260pt width for crisp mobile reading)
  /* thermal=true: exact 80mm (or 58mm) wide page with tight margins, for printing from a phone; otherwise the wider WhatsApp layout */
- var W=thermal?(m.paper==58?164.4:226.8):260,ML=thermal?(P58?6:8):18,MR=thermal?(P58?18:28):18,M=ML,CW=W-ML-MR,y=0;
  var mm=2.8346,P58=m.paper==58;
+ var W=thermal?(P58?164.4:226.8):260,ML=thermal?(P58?6:8):18,MR=thermal?(P58?18:28):18,M=ML,CW=W-ML-MR,y=0;
  /* thermal sizes = the printed bill's sizes in points (same as thermalBody) */
  var S_BODY=thermal?(P58?2.8:3.2)*mm:9.5,S_SMALL=thermal?(P58?2.4:2.8)*mm:8.5,S_SM2=thermal?S_SMALL:8.2,S_TAX=thermal?S_SMALL:8.8,S_ADDR=thermal?(P58?2.3:2.6)*mm:8.5,S_TOT=thermal?(P58?4.4:5.2)*mm:17.5,S_SUB=thermal?(P58?2.4:2.9)*mm:9.2;
  var ops=[];
