@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+l<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Choppers Mens Wear · POS (Google Sheets)</title>
@@ -270,7 +270,7 @@ body[data-tab="bill"] #p-bill #itemsCard .ci>div:nth-child(4){min-width:auto!imp
  <div style="flex:0 0 auto"><button class="btn g" id="sDateApply" style="min-height:44px">Apply</button></div>
 </div></div>
 <div class="stat" id="stat" aria-live="polite"></div>
-<div class="card"><h2 id="salesTitle">Today's bills</h2><div class="wrap"><table><thead><tr><th scope="col">Invoice</th><th scope="col">When</th><th scope="col">Customer</th><th scope="col">Mode</th><th scope="col">Points</th><th scope="col">Total</th><th scope="col"></th></tr></thead><tbody id="sb"></tbody></table></div></div>
+<div class="card"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px"><h2 id="salesTitle" style="margin:0">Today's bills</h2><div style="display:flex;gap:6px;flex:none"><button class="btn g s ico-btn" id="salesPdfBtn" type="button" title="Export PDF" aria-label="Export sales as PDF"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg></button><button class="btn g s ico-btn" id="salesXlsBtn" type="button" title="Export Excel" aria-label="Export sales as Excel"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg></button></div></div><div class="wrap"><table><thead><tr><th scope="col">Invoice</th><th scope="col">When</th><th scope="col">Customer</th><th scope="col">Mode</th><th scope="col">Points</th><th scope="col">Total</th><th scope="col"></th></tr></thead><tbody id="sb"></tbody></table></div></div>
 </section>
 
 <section class="pg" id="p-lab"><div class="card" style="text-align:center"><h2>Barcode label printing</h2>
@@ -280,9 +280,8 @@ body[data-tab="bill"] #p-bill #itemsCard .ci>div:nth-child(4){min-width:auto!imp
  <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap"><button class="btn" id="lPrint">Print here</button><button class="btn g" id="lClr">Clear</button></div>
  <div class="mu" style="margin-top:10px">Each label shows the shop name, product name, a large Code 128 barcode of the SKU, the SKU number and the selling price. Scanning it at billing adds the item.</div></div>
 <div class="card"><input id="lq" aria-label="Filter items for labels" placeholder="Search any product, SKU, or category…">
- <div id="lBatchBar" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:10px 0 2px">
+ <div id="lBatchBar" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 2px">
   <span id="lBatchTxt" class="mu" style="font-size:12px">0 labels selected</span>
-  <div style="display:flex;gap:6px"><button class="btn g s" type="button" id="lSelBtn" style="display:none">Selected only</button></div>
  </div>
  <div id="lCatGrid" class="cat-grid" style="display:none"></div>
  <div id="lInvBar" style="display:none;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 4px"></div>
@@ -399,7 +398,6 @@ body[data-tab="bill"] #p-bill #itemsCard .ci>div:nth-child(4){min-width:auto!imp
 </section>
 </main>
 <div id="mbar"><div class="mb-t"><span>Total</span><b id="mbTot">₹0</b></div><button class="btn" id="mbGo" type="button">Save &amp; print</button></div>
-<div id="lbar"><div class="mb-t"><span>Labels</span><b id="lbTot">0</b></div><button class="btn" id="lbGo" type="button">Print here</button></div>
 <div id="modal" role="dialog" aria-modal="true" aria-label="Dialog"><div id="mbox"></div></div><div id="toast" role="status" aria-live="polite"></div><div id="printArea"></div>
 <div id="gate" role="dialog" aria-modal="true" aria-label="Sign in"><div class="gwall" id="gwall" aria-hidden="true"></div><div class="gmid"><div class="gspot" aria-hidden="true"></div><h1 class="gname" aria-label="Choppers"><span style="--i:0">C</span><span style="--i:1">H</span><span style="--i:2">O</span><span style="--i:3">P</span><span style="--i:4">P</span><span style="--i:5">E</span><span style="--i:6">R</span><span style="--i:7">S</span></h1><div class="gsub">MENS WEAR</div><div class="gbot"><p id="gateMsg">Checking sign-in…</p><button class="btn" id="gateBtn" style="display:none">Sign in with Google</button></div></div></div>
 <script>
@@ -2233,6 +2231,106 @@ function paintSales(res){
   const perTitle=SALES.period==='custom'?('Custom range'+($('sFrom')&&$('sFrom').value?' ('+$('sFrom').value+($('sTo')&&$('sTo').value&&$('sTo').value!==$('sFrom').value?' to '+$('sTo').value:'')+')':'')):PERIOD_NAME[SALES.period];
   $('salesTitle').textContent=(SALES.q?'Search · ':'')+perTitle+(res.count>res.bills.length?` · newest ${res.bills.length} of ${res.count}`:'');
 }
+function salesExportName(ext){
+ const p=(SALES.period||'sales').replace(/[^a-z0-9]+/gi,'-').toLowerCase();
+ return `choppers-sales-${p}-${new Date().toISOString().slice(0,10)}.${ext}`;
+}
+function exportSalesExcel(){
+ const res=SALES.last;
+ if(!res||!res.bills||!res.bills.length)return toast('No sales data to export');
+ const title=$('salesTitle')?$('salesTitle').textContent:'Sales';
+ const m=res.byMode||{};
+ const rows=res.bills.map(b=>{
+  const items=(b.items||[]).map(i=>`${i.name||''} x${i.qty||1}`).join(', ');
+  return `<tr><td>${esc(b.inv)}</td><td>${esc(dt(b.ts))}</td><td>${esc(b.cust||'Walk-in')}</td><td>${esc(b.phone||'')}</td><td>${esc(b.mode||'')}</td><td>${(+b.sub||0).toFixed(2)}</td><td>${(+b.disc||0).toFixed(2)}</td><td>${(+b.tax||0).toFixed(2)}</td><td>${b.redeem||0}</td><td>${b.earned||0}</td><td>${(+b.total||0).toFixed(2)}</td><td>${esc(items)}</td></tr>`;
+ }).join('');
+ const html=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"></head><body>
+  <table>
+   <tr><th colspan="12" style="font-size:16px;text-align:left">${esc((S.cfg.name||'Choppers Mens Wear').toUpperCase())} — ${esc(title)}</th></tr>
+   <tr><td><b>Sales</b></td><td>${(+res.total||0).toFixed(2)}</td><td><b>Bills</b></td><td>${res.count||0}</td><td><b>Cash</b></td><td>${(+m.Cash||0).toFixed(2)}</td><td><b>UPI</b></td><td>${(+m.UPI||0).toFixed(2)}</td><td><b>Card</b></td><td>${(+m.Card||0).toFixed(2)}</td><td><b>Credit</b></td><td>${(+m.Credit||0).toFixed(2)}</td></tr>
+   <tr><td colspan="12"></td></tr>
+   <tr style="font-weight:bold;background:#eee"><th>Invoice</th><th>Date &amp; Time</th><th>Customer</th><th>Mobile</th><th>Mode</th><th>Subtotal</th><th>Discount</th><th>GST</th><th>Points Used</th><th>Points Earned</th><th>Total</th><th>Items</th></tr>
+   ${rows}
+  </table></body></html>`;
+ const blob=new Blob(['\ufeff'+html],{type:'application/vnd.ms-excel;charset=utf-8'});
+ const u=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=u;a.download=salesExportName('xls');document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(u),60000);
+ toast('Excel exported ✓');
+}
+function exportSalesPdf(){
+ const res=SALES.last;
+ if(!res||!res.bills||!res.bills.length)return toast('No sales data to export');
+ const title=($('salesTitle')?$('salesTitle').textContent:'Sales').replace(/[\u2014\u2013·]/g,'-');
+ const m=res.byMode||{};
+ const W=595.28,H=841.89,M=36,CW=W-2*M;
+ const clean=s=>String(s==null?'':s).replace(/₹/g,'Rs. ').replace(/[^\x20-\x7E]/g,' ');
+ const escP=s=>clean(s).replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)');
+ const pages=[];let ops=[],y=H-42;
+ const newPage=()=>{if(ops.length)pages.push(ops);ops=[];y=H-42};
+ const txt=(x,yy,sz,f,s)=>ops.push(`BT /${f} ${sz} Tf ${x.toFixed(1)} ${yy.toFixed(1)} Td (${escP(s)}) Tj ET`);
+ const line=(y0,w0)=>ops.push(`${w0||0.5} w ${M} ${y0.toFixed(1)} m ${(W-M).toFixed(1)} ${y0.toFixed(1)} l S`);
+ const fmtRs=n=>'Rs. '+Math.round(+n||0).toLocaleString('en-IN');
+
+ txt(M,y,16,'F2',String(S.cfg.name||'CHOPPERS MENS WEAR').toUpperCase());y-=18;
+ txt(M,y,10,'F1',`${title}   |   Generated: ${new Date().toLocaleString('en-IN')}`);y-=12;
+ line(y,1);y-=16;
+ txt(M,y,9.5,'F2',`Total Sales: ${fmtRs(res.total)}   Bills: ${res.count||0}   Cash: ${fmtRs(m.Cash)}   UPI: ${fmtRs(m.UPI)}   Card: ${fmtRs(m.Card)}   Credit: ${fmtRs(m.Credit)}`);y-=14;
+ txt(M,y,9,'F1',`Points Used: ${res.redeemed||0}   Points Earned: ${res.earned||0}`);y-=10;
+ line(y,0.6);y-=16;
+
+ const drawHdr=()=>{
+  txt(M,y,8.5,'F2','INVOICE');txt(M+70,y,8.5,'F2','DATE & TIME');txt(M+185,y,8.5,'F2','CUSTOMER');txt(M+320,y,8.5,'F2','MODE');txt(M+385,y,8.5,'F2','POINTS');txt(M+465,y,8.5,'F2','TOTAL');
+  y-=6;line(y,0.5);y-=14;
+ };
+ drawHdr();
+ res.bills.forEach(b=>{
+  if(y<52){newPage();drawHdr()}
+  const pts=[b.redeem?'-'+b.redeem:'',b.earned?'+'+b.earned:''].filter(Boolean).join('/')||'-';
+  txt(M,y,8.5,'F1',String(b.inv||'').slice(0,12));
+  txt(M+70,y,8.5,'F1',clean(dt(b.ts)).slice(0,20));
+  txt(M+185,y,8.5,'F1',clean(b.cust||'Walk-in').slice(0,22));
+  txt(M+320,y,8.5,'F1',clean(b.mode||'').slice(0,10));
+  txt(M+385,y,8.5,'F1',pts.slice(0,12));
+  txt(M+465,y,8.5,'F2',fmtRs(b.total));
+  y-=14;
+ });
+ if(ops.length)pages.push(ops);
+
+ const objs=[];
+ const addObj=s=>{objs.push(s);return objs.length};
+ addObj('<< /Type /Catalog /Pages 2 0 R >>');
+ addObj(''); // placeholder for Pages
+ const f1=addObj('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+ const f2=addObj('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>');
+ const pRefs=[];
+ pages.forEach(pOps=>{
+  const stream=pOps.join('\n');
+  const cId=addObj(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
+  const pId=addObj(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >> >> /Contents ${cId} 0 R >>`);
+  pRefs.push(`${pId} 0 R`);
+ });
+ objs[1]=`<< /Type /Pages /Kids [${pRefs.join(' ')}] /Count ${pRefs.length} >>`;
+ let pdf='%PDF-1.4\n',xref=[];
+ objs.forEach((o,i)=>{xref.push(pdf.length);pdf+=`${i+1} 0 obj\n${o}\nendobj\n`});
+ const xPos=pdf.length;
+ pdf+=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`;
+ xref.forEach(p=>{pdf+=String(p).padStart(10,'0')+' 00000 n \n'});
+ pdf+=`trailer\n<< /Size ${objs.length+1} /Root 1 0 R >>\nstartxref\n${xPos}\n%%EOF`;
+
+ const blob=new Blob([pdf],{type:'application/pdf'});
+ const u=URL.createObjectURL(blob);
+ if(!('serial' in navigator)&&window.matchMedia&&matchMedia('(pointer:coarse)').matches){
+  const w=window.open(u,'_blank');
+  if(!w){const a=document.createElement('a');a.href=u;a.download=salesExportName('pdf');document.body.appendChild(a);a.click();a.remove()}
+ }else{
+  const a=document.createElement('a');a.href=u;a.download=salesExportName('pdf');document.body.appendChild(a);a.click();a.remove();
+ }
+ setTimeout(()=>URL.revokeObjectURL(u),120000);
+ toast('PDF exported ✓');
+}
+if($('salesPdfBtn'))$('salesPdfBtn').onclick=exportSalesPdf;
+if($('salesXlsBtn'))$('salesXlsBtn').onclick=exportSalesExcel;
 let _labCat=null,_labSelOnly=false;
 function labStats(){
  let total=0,rows=0;
@@ -2242,16 +2340,6 @@ function labStats(){
 function updLabBar(){
  const st=labStats();
  if($('lBatchTxt'))$('lBatchTxt').textContent=st.total?`${st.total} label${st.total===1?'':'s'} (${st.rows} row${st.rows===1?'':'s'})`:'0 labels selected';
- if($('lSelBtn')){
-  $('lSelBtn').style.display=(st.total||_labSelOnly)?'':'none';
-  $('lSelBtn').classList.toggle('on',_labSelOnly);
-  $('lSelBtn').textContent=_labSelOnly?'Show all':'Selected only';
- }
- const lb=$('lbar');
- if(lb){
-  lb.classList.toggle('on',st.total>0);
-  if($('lbTot'))$('lbTot').textContent=`${st.total} (${st.rows} row${st.rows===1?'':'s'})`;
- }
 }
 function labReset(){_labCat=null;_labSelOnly=false;if($('lq'))$('lq').value='';rLab(true)}
 function prevLab(){const p=S.products.find(x=>S.lab.q[x.id]>0)||S.products[0];const per=$('lSize').value==='a4'?1:2;$('lPrev').innerHTML=p?`<div style="display:flex;gap:${LGAP}mm;width:fit-content">${Array.from({length:per},()=>lblHtml(p)).join('')}</div>`:'<span class="mu">Add products in Stock first.</span>';updLabBar()}
@@ -2337,12 +2425,17 @@ const doLabels=dl=>{
  LAST={body,roll:!a4,name:'barcode-labels.html'};
  if(dl)return dlDoc();
  $('printArea').innerHTML=body;
+ const resetLabs=()=>{S.lab.q={};_labSelOnly=false;rLab(true)};
  if(!a4&&getSavedPrinterPort('barcode')){
-  printSilentLabels(items,k).then(ok=>{if(!ok)try{window.print()}catch(e){toast('Print error: '+(e.message||e))}});
+  printSilentLabels(items,k).then(ok=>{
+   if(ok){resetLabs();return}
+   try{window.print();resetLabs()}catch(e){toast('Print error: '+(e.message||e))}
+  });
   return;
  }
  try{
   window.print();
+  resetLabs();
  }catch(e){
   toast('Print error: '+(e.message||e));
  }
