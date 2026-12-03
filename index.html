@@ -206,10 +206,9 @@ body[data-tab="bill"] #p-bill #itemsCard .ci>div:nth-child(4){min-width:auto!imp
 #cart .empty-cart{text-align:center;padding:34px 16px;color:var(--mu);font-size:13px;border:1px dashed var(--bd);border-radius:10px;margin-top:6px}
 .cat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
 @media(min-width:640px){.cat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.cat-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:18px 10px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);cursor:pointer;text-align:center;transition:border-color .15s,background .15s}
+.cat-card{display:flex;align-items:center;justify-content:center;min-height:68px;padding:18px 12px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);cursor:pointer;text-align:center;transition:border-color .15s,background .15s}
 .cat-card:hover,.cat-card:active{border-color:var(--tx);background:color-mix(in srgb,var(--tx) 4%,transparent)}
-.cat-card svg{width:32px;height:32px;stroke:var(--tx);opacity:.72;fill:none;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
-.cat-card b{font-size:12px;letter-spacing:.1em;text-transform:uppercase;pointer-events:none}
+.cat-card b{font:600 17px/1.2 var(--serif);letter-spacing:.14em;text-transform:uppercase;pointer-events:none}
 .ico-btn{min-height:34px;min-width:34px;padding:6px 8px;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle}
 .ico-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(#invNo),select{height:44px!important;min-height:44px!important;box-sizing:border-box!important}
@@ -2024,7 +2023,7 @@ function rInv(){
     set.add(((S.products[i].cat||'').trim()||'Uncategorized').toUpperCase());
    }
    const cats=[...set].sort((a,b)=>a.localeCompare(b));
-   grid.innerHTML=cats.map(cat=>`<button class="cat-card" type="button" data-cat="${esc(cat)}">${catIcon(cat)}<b>${esc(cat)}</b></button>`).join('')||'<div class="mu" style="grid-column:1/-1;padding:12px 0">No products yet. Add your first item above.</div>';
+   grid.innerHTML=cats.map(cat=>`<button class="cat-card" type="button" data-cat="${esc(cat)}"><b>${esc(cat)}</b></button>`).join('')||'<div class="mu" style="grid-column:1/-1;padding:12px 0">No products yet. Add your first item above.</div>';
   }
   return;
  }
@@ -2451,7 +2450,7 @@ function rLab(force){
    const set=new Set();
    for(let i=0;i<S.products.length;i++)set.add(((S.products[i].cat||'').trim()||'Uncategorized').toUpperCase());
    const cats=[...set].sort((a,b)=>a.localeCompare(b));
-   grid.innerHTML=cats.map(cat=>`<button class="cat-card" type="button" data-lcat="${esc(cat)}">${catIcon(cat)}<b>${esc(cat)}</b></button>`).join('')||'<div class="mu" style="grid-column:1/-1;padding:12px 0">Add products in Stock first.</div>';
+   grid.innerHTML=cats.map(cat=>`<button class="cat-card" type="button" data-lcat="${esc(cat)}"><b>${esc(cat)}</b></button>`).join('')||'<div class="mu" style="grid-column:1/-1;padding:12px 0">Add products in Stock first.</div>';
   }
   prevLab();
   return;
