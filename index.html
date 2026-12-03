@@ -218,7 +218,7 @@ body[data-tab="bill"] #p-bill #itemsCard .ci>div:nth-child(4){min-width:auto!imp
 <nav id="nav" aria-label="Main sections"></nav>
 <main id="main-area" tabindex="-1">
 <section class="pg on" id="p-bill">
-<div class="card" id="invBar"><div class="invrow"><div><label id="invLabel">Invoice (new bill)</label><input id="invNo" aria-label="Invoice number. Type number and press Enter to search" value="S83527" autocomplete="off" spellcheck="false"></div><button class="btn g" id="fNew" data-label="New bill">New bill</button></div></div>
+<div class="card" id="invBar"><div class="invrow"><div><label id="invLabel">Invoice (new bill)</label><input id="invNo" aria-label="Invoice number. Type number and press Enter to search" value="S83527" autocomplete="off" spellcheck="false"></div><button class="btn g" id="reprintBtn" type="button" style="display:none" title="Reprint last bill (F8)">Reprint</button><button class="btn g" id="fNew" data-label="New bill">New bill</button></div></div>
 <div id="invView" style="display:none"></div>
 <div class="grid two" id="billGrid">
   <div class="card" id="custCard"><h2>1 · Customer (optional)</h2>
@@ -597,6 +597,13 @@ let pendingSaves=0;
    e.preventDefault();
    if(m.classList.contains('on'))return;
    if(typeof submitGhost==='function')submitGhost();
+   return;
+  }
+  // F8: Reprint Last Bill
+  if(e.key==='F8'){
+   e.preventDefault();
+   if(m.classList.contains('on'))return;
+   if(typeof reprintLastBill==='function')reprintLastBill();
    return;
   }
   // F1: New Bill (fresh invoice)
@@ -1707,8 +1714,14 @@ async function thermalTitleImg(paper){
   return{b64:d.split(',')[1],w:c.width,h:c.height,wpt:c.width/K,hpt:c.height/K};
  }catch(e){return null}
 }
+function reprintLastBill(){
+ if(!S.lastBillPrinted)return toast('No bill printed yet');
+ printInvoice(S.lastBillPrinted);
+}
+if($('reprintBtn'))$('reprintBtn').onclick=reprintLastBill;
 async function printInvoice(b){
  S.lastBillPrinted=b;
+ if($('reprintBtn'))$('reprintBtn').style.display='';
  const pa=$('printArea');
  if(pa){pa.innerHTML=thermalBody(b);fitThermalPage(pa,S.cfg.paper==58?58:80)}
  const rPort=getSavedPrinterPort('receipt');
