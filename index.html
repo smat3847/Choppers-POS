@@ -526,6 +526,13 @@ let pendingSaves=0;
    if($('gs'))$('gs').click();
    return;
   }
+  // F9: Ghost Bill (print without saving)
+  if(e.key==='F9'){
+   e.preventDefault();
+   if(m.classList.contains('on'))return;
+   if(typeof submitGhost==='function')submitGhost();
+   return;
+  }
   // F1: New Bill (fresh invoice)
   if(e.key==='F1'){
    e.preventDefault();
@@ -1246,7 +1253,29 @@ async function submit(printIt){
  if(!edit&&typeof window.choppersWaOnSale==='function')window.choppersWaOnSale(localBill);
 }
 function restoreBill(s){S.cart=s.cart;S.editBill=s.editBill;$('bd').value=s.bd;$('bdT').value=s.bdT;$('pRedeem').value=s.pr;$('exAmt').value=s.ex;$('paid').value=s.paid;setPay(s.pay);setCust(s.cPhone,s.cName);refreshInvNo();rCart()}
-$('go').onclick=()=>submit(true);
+async function submitGhost(){
+ const c=calc();if(!c.ls.length)return toast('Bill is empty');
+ const mode=$('pay').value,phone=$('cPhone').value.replace(/\D/g,''),name=$('cName').value.trim();
+ const paid=paidOf(mode,$('paid')?$('paid').value:0,c.grand);
+ const due=c.grand-paid;
+ const items=c.ls.map(l=>({sku:l.p.sku,name:l.p.name,size:l.p.size||'',qty:l.qty,price:l.p.price,disc:l.disc||0,amt:r2(l.fin),gst:0}));
+ const localBill={id:'',inv:'',no:0,ts:Date.now(),cashier:S.cashier||'',cust:name,phone,mode,paid,due,sub:r2(c.sub),disc:r2(c.d),redeem:c.rd,exchange:r2(c.ex),tax:0,ro:r2(c.ro),total:c.grand,items,earned:0,ghost:true};
+ printInvoice(localBill);
+ clearForm();
+ toast('Printing…');
+}
+let _goHoldT=null,_goHoldFired=false;
+if($('go')){
+ const goBtn=$('go');
+ const clrHold=()=>{if(_goHoldT){clearTimeout(_goHoldT);_goHoldT=null}};
+ goBtn.addEventListener('pointerdown',e=>{
+  if(e.button&&e.button!==0)return;
+  _goHoldFired=false;clrHold();
+  _goHoldT=setTimeout(()=>{_goHoldT=null;_goHoldFired=true;submitGhost()},650);
+ });
+ ['pointerup','pointercancel','pointerleave'].forEach(ev=>goBtn.addEventListener(ev,clrHold));
+ goBtn.onclick=e=>{if(_goHoldFired){_goHoldFired=false;e.preventDefault();return}submit(true)};
+}
 $('gs').onclick=()=>submit(false);
 async function findInvoice(){
  const val=($('invNo').value||'').trim();
@@ -1457,9 +1486,9 @@ async function printInvoice(b){
    /* open the tab right now (inside the tap) so the browser allows it; the PDF is put in it once built */
    pw2=window.open('about:blank','_blank');
    if(!pw2){toast('Allow pop-ups for this site, then tap Print again');return}
-   try{pw2.document.title='Receipt '+b.inv;pw2.document.body.style.cssText='font:16px Arial;padding:24px';pw2.document.body.textContent='Preparing bill…'}catch(e){}
+   try{pw2.document.title=b.ghost?'Invoice':('Receipt '+b.inv);pw2.document.body.style.cssText='font:16px Arial;padding:24px';pw2.document.body.textContent='Preparing bill…'}catch(e){}
    if(typeof window.choppersBillPdfBase64!=='function')throw new Error('pdf module not ready');
-   const ti=await thermalTitleImg(S.cfg.paper==58?58:80),b64=window.choppersBillPdfBase64(b,ti?{title:ti}:true),bin=atob(b64),u8=new Uint8Array(bin.length);
+   const ti=b.ghost?null:await thermalTitleImg(S.cfg.paper==58?58:80),b64=window.choppersBillPdfBase64(b,ti?{title:ti}:true),bin=atob(b64),u8=new Uint8Array(bin.length);
    for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
    const purl=URL.createObjectURL(new Blob([u8],{type:'application/pdf'}));
    pw2.location.href=purl;setTimeout(()=>URL.revokeObjectURL(purl),300000);toast('Bill PDF ready: tap Share, then Print');return;
@@ -1467,7 +1496,7 @@ async function printInvoice(b){
   try{
    const pp=S.cfg.paper==58?58:80,tt=pp==58?5.8:8;
    /* the page holds ONLY the bill (no buttons or other elements), so nothing extra can be printed or add to the paper length */
-   const html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width='+Math.round(pp*96/25.4)+',initial-scale=1">'+'<title>Receipt '+esc(b.inv)+'</title>'+
+   const html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width='+Math.round(pp*96/25.4)+',initial-scale=1">'+'<title>'+(b.ghost?'Invoice':'Receipt '+esc(b.inv))+'</title>'+
     '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&display=swap">'+
     '<style>html,body{margin:0;padding:0;background:#fff;height:auto}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}.tbill{width:100%!important;max-width:'+pp+'mm;margin:0 auto!important}.tbill .tt{font-size:min('+tt+'mm,10vw)!important}</style></head><body>'+
     thermalBody(b)+
@@ -1519,10 +1548,11 @@ const WA_MSG=['* JOIN OUR WHATSAPP COMMUNITY *','Be the first to know about new 
 /* ---- Thermal bill. One description of the bill (billModel) is drawn three ways: as paper for printing and the preview,
    as lines for the copy text, and as ESC/POS commands for the .bin file. ---- */
 function billModel(b){
+ const ghost=!!b.ghost;
  const paper=S.cfg.paper==58?58:80,w=paper==58?32:48;
  const cu=b.phone?S.customers.find(x=>x.id===b.phone):null;
  const when=new Date(b.ts).toLocaleString('en-IN',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});
- const meta=[['Invoice',b.inv],['Date',when]];
+ const meta=ghost?[['Date',when]]:[['Invoice',b.inv],['Date',when]];
  if(b.cashier)meta.push(['Cashier',b.cashier]);
  if(b.cust)meta.push(['Customer',b.cust]);
  if(b.phone)meta.push(['Mobile',b.phone]);
@@ -1532,12 +1562,12 @@ function billModel(b){
  if(b.disc)totals.push(['Discount','-'+b.disc.toFixed(2)]);
  if(b.redeem)totals.push(['Points used','-'+(+b.redeem).toFixed(2)]);
  if(b.exchange)totals.push(['Exchange','-'+(+b.exchange).toFixed(2)]);
- totals.push(['GST included',b.tax.toFixed(2)]);
+ if(!ghost)totals.push(['GST included',b.tax.toFixed(2)]);
  if(b.ro)totals.push(['Round off',b.ro.toFixed(2)]);
  const paid=[['Paid by '+b.mode,b.paid.toFixed(2)]];
  if(b.due>0)paid.push(['Balance due',b.due.toFixed(2)]);
- const loyalty=cu?[...(b.earned>0?[['Points earned','+'+b.earned]]:[]),['Points balance',String(cu.points||0)]]:[];
- return{paper,w,name:String(S.cfg.name||'').toUpperCase(),addr:[S.cfg.addr,S.cfg.phone&&'Ph: '+S.cfg.phone,S.cfg.gst&&'GSTIN: '+S.cfg.gst].filter(Boolean),
+ const loyalty=(!ghost&&cu)?[...(b.earned>0?[['Points earned','+'+b.earned]]:[]),['Points balance',String(cu.points||0)]]:[];
+ return{paper,w,ghost,name:ghost?'':String(S.cfg.name||'').toUpperCase(),addr:ghost?[]:[S.cfg.addr,S.cfg.phone&&'Ph: '+S.cfg.phone,S.cfg.gst&&'GSTIN: '+S.cfg.gst].filter(Boolean),
   meta,items,pcs,totals,total:b.total.toFixed(2),paid,loyalty,note:S.cfg.note||'',join:WA_MSG};
 }
 function wrapText(t,w){const out=[];let line='';
@@ -1552,7 +1582,7 @@ function textKV(k,v,w){k=String(k);v=String(v);if(k.length+v.length+1<=w)return 
 /* the bill as lines of text, each with a bold flag: used by the ESC/POS file and the copy text */
 function billLines(m){
  const w=m.w,hr=c=>c.repeat(w),L=[],add=(t,bold)=>L.push([t,false]);
- add(textCenter('* TAX INVOICE *',w));
+ add(textCenter(m.ghost?'* INVOICE *':'* TAX INVOICE *',w));
  add(hr('-'));
  m.meta.forEach(([k,v])=>textKV(k,v,w).forEach(x=>add(x)));
  add(hr('-'));
@@ -1576,8 +1606,8 @@ function escpos(b){
  const hw=m.w/2,nl=[];
  m.name.split(/\s+/).filter(Boolean).forEach(x=>{if(nl.length&&(nl[nl.length-1]+' '+x).length<=hw)nl[nl.length-1]+=' '+x;else nl.push(x)});
  add([0x1b,0x40,0x1b,0x61,1]);
- add([0x1b,0x45,1,0x1d,0x21,0x11]);nl.forEach(x=>add(e.encode(x+'\n')));add([0x1d,0x21,0,0x1b,0x45,0]);
- m.addr.forEach(t=>wrapText(t,m.w).forEach(x=>add(e.encode(x+'\n'))));
+ if(!m.ghost){add([0x1b,0x45,1,0x1d,0x21,0x11]);nl.forEach(x=>add(e.encode(x+'\n')));add([0x1d,0x21,0,0x1b,0x45,0]);
+ m.addr.forEach(t=>wrapText(t,m.w).forEach(x=>add(e.encode(x+'\n'))));}
  add([0x1b,0x61,0]);
  billLines(m).forEach(([t,bold])=>{add([0x1b,0x45,bold?1:0]);add(e.encode(t+'\n'))});
  add([0x1b,0x45,0]);
@@ -1619,14 +1649,16 @@ function thermalBody(b,noPage){
   `<div class="tbill" style="width:${pw}mm;margin:0 auto;box-sizing:border-box;padding:${padX};background:#fff;color:#000;${SANS};font-size:${body}mm;line-height:1.2;-webkit-print-color-adjust:exact;print-color-adjust:exact">`+
   `<div style="border:0.55mm solid #000;padding:0.8mm;box-sizing:border-box;break-inside:avoid;page-break-inside:avoid">`+
   `<div style="border:0.55mm solid #000;padding:1.6mm 1.8mm;box-sizing:border-box">`+
-  `<div style="text-align:center">`+
-  `<div class="tt" style="font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif;font-weight:700;-webkit-text-stroke:0.1mm #000;font-size:${titleFs}mm;line-height:1;letter-spacing:0.25em;padding-left:0.25em;text-transform:uppercase;margin:0 auto 0.6mm;white-space:nowrap">${esc(bTitle)}</div>`+
-  (bSubtitle?`<div style="font-weight:600;font-size:${subFs}mm;letter-spacing:0.35em;padding-left:0.35em;margin-top:0.4mm;text-transform:uppercase">${esc(bSubtitle)}</div>`:'')+
-  `<div style="margin-top:0.8mm;font-size:${addrFs}mm;line-height:1.25;font-weight:400;color:#000">`+
-  (m.addr.length>2?[m.addr[0],m.addr.slice(1).join(' · ')]:m.addr).map(t=>`<div style="overflow-wrap:anywhere">${esc(t)}</div>`).join('')+
-  `</div></div>`+
-  solid+
-  `<div style="text-align:center;font-size:${small}mm;letter-spacing:0.18em;font-weight:400;padding:0.2mm 0">TAX INVOICE · ${esc(metaMap['Invoice']||'')}</div>`+
+  (m.ghost?'':(
+   `<div style="text-align:center">`+
+   `<div class="tt" style="font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif;font-weight:700;-webkit-text-stroke:0.1mm #000;font-size:${titleFs}mm;line-height:1;letter-spacing:0.25em;padding-left:0.25em;text-transform:uppercase;margin:0 auto 0.6mm;white-space:nowrap">${esc(bTitle)}</div>`+
+   (bSubtitle?`<div style="font-weight:600;font-size:${subFs}mm;letter-spacing:0.35em;padding-left:0.35em;margin-top:0.4mm;text-transform:uppercase">${esc(bSubtitle)}</div>`:'')+
+   `<div style="margin-top:0.8mm;font-size:${addrFs}mm;line-height:1.25;font-weight:400;color:#000">`+
+   (m.addr.length>2?[m.addr[0],m.addr.slice(1).join(' · ')]:m.addr).map(t=>`<div style="overflow-wrap:anywhere">${esc(t)}</div>`).join('')+
+   `</div></div>`+
+   solid
+  ))+
+  `<div style="text-align:center;font-size:${small}mm;letter-spacing:0.18em;font-weight:400;padding:0.2mm 0">${m.ghost?'INVOICE':'TAX INVOICE · '+esc(metaMap['Invoice']||'')}</div>`+
   solid+
   `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:2mm;font-size:${small}mm;line-height:1.2"><span>${esc(metaMap['Date']||'')}</span><span style="text-align:right">${metaMap['Cashier']?'Cashier: '+esc(metaMap['Cashier']):''}</span></div>`+
   (custLine?`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:2mm;font-size:${small}mm;line-height:1.2;margin-top:0.3mm"><span>${esc(metaMap['Customer']||'')}</span><span style="text-align:right">${esc(metaMap['Mobile']||'')}</span></div>`:'')+
@@ -2176,26 +2208,30 @@ function buildInvoicePdfBase64(b,thermal){
 
  // 1. Brand header (custom CHOPPERS logo centered above MENS WEAR)
  y=0;
- var timg=thermal&&typeof thermal==='object'?thermal.title:null;
- var img=timg||(!thermal&&typeof SHOP_LOGO_B64==='string'&&SHOP_LOGO_B64.length>100?{b64:SHOP_LOGO_B64,w:SHOP_LOGO_W,h:SHOP_LOGO_H}:null);
- var hasLogo=!!img;
- var logoW=timg?Math.min(timg.wpt,CW-4):148,logoH=hasLogo?(timg?(timg.hpt*(logoW/timg.wpt)):logoW*SHOP_LOGO_H/SHOP_LOGO_W):0;
- if(hasLogo){
-  ops.push({t:'logo',x:ML+(CW-logoW)/2,y:y-logoH,w:logoW,h:logoH});
-  y-=logoH+(timg?4:13);
+ if(!m.ghost){
+  var timg=thermal&&typeof thermal==='object'?thermal.title:null;
+  var img=timg||(!thermal&&typeof SHOP_LOGO_B64==='string'&&SHOP_LOGO_B64.length>100?{b64:SHOP_LOGO_B64,w:SHOP_LOGO_W,h:SHOP_LOGO_H}:null);
+  var hasLogo=!!img;
+  var logoW=timg?Math.min(timg.wpt,CW-4):148,logoH=hasLogo?(timg?(timg.hpt*(logoW/timg.wpt)):logoW*SHOP_LOGO_H/SHOP_LOGO_W):0;
+  if(hasLogo){
+   ops.push({t:'logo',x:ML+(CW-logoW)/2,y:y-logoH,w:logoW,h:logoH});
+   y-=logoH+(timg?4:13);
+  }else{
+   if(thermal){var tsz=m.paper==58?17:24;txtC(y-tsz*0.78,tsz,'F2',bTitle,m.paper==58?2:3);y-=tsz*0.78+14}else{txtC(y,20,'F2',bTitle,2.4);y-=16}
+  }
+  if(bSub){txtC(y,S_SUB,'F1',bSub,thermal?S_SUB*0.35:3.4);y-=thermal?11:16}else{y-=4}
+  (thermal&&m.addr.length>2?[m.addr[0],m.addr.slice(1).join('  ·  ')]:m.addr).forEach(function(line){
+   pdfWrapPx(line,CW-8,S_ADDR,'F1').forEach(function(wl){txtC(y,S_ADDR,'F1',wl);y-=thermal?S_ADDR*1.25:11.5});
+  });
+  y-=thermal?3:5;
  }else{
-  if(thermal){var tsz=m.paper==58?17:24;txtC(y-tsz*0.78,tsz,'F2',bTitle,m.paper==58?2:3);y-=tsz*0.78+14}else{txtC(y,20,'F2',bTitle,2.4);y-=16}
+  y-=thermal?8:10;
  }
- if(bSub){txtC(y,S_SUB,'F1',bSub,thermal?S_SUB*0.35:3.4);y-=thermal?11:16}else{y-=4}
- (thermal&&m.addr.length>2?[m.addr[0],m.addr.slice(1).join('  ·  ')]:m.addr).forEach(function(line){
-  pdfWrapPx(line,CW-8,S_ADDR,'F1').forEach(function(wl){txtC(y,S_ADDR,'F1',wl);y-=thermal?S_ADDR*1.25:11.5});
- });
- y-=thermal?3:5;
 
  // 2. TAX INVOICE · Invoice No banner between solid lines
  var mmMap={};m.meta.forEach(function(kv){mmMap[kv[0]]=kv[1]});
- hline(y,0.85,false,0);y-=thermal?9:12;
- txtC(y,S_TAX,'F1','TAX INVOICE - '+(mmMap['Invoice']||''),thermal?S_TAX*0.16:1.4);y-=thermal?4:6;
+ if(!m.ghost){hline(y,0.85,false,0);y-=thermal?9:12;}
+ txtC(y,S_TAX,'F1',m.ghost?'INVOICE':('TAX INVOICE - '+(mmMap['Invoice']||'')),thermal?S_TAX*0.16:1.4);y-=thermal?4:6;
  hline(y,0.85,false,0);y-=thermal?9:14;
 
  // 3. Compact Date | Cashier and Customer | Mobile rows
