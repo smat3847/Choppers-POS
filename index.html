@@ -238,7 +238,16 @@ body[data-tab="bill"] #p-bill #itemsCard .ci>div:nth-child(4){min-width:auto!imp
  <div class="card"><input id="iq" aria-label="Filter products" placeholder="Filter products…"><div class="wrap"><table><thead><tr><th scope="col">SKU</th><th scope="col">Item</th><th scope="col">Price</th><th scope="col"></th></tr></thead><tbody id="ib"></tbody></table></div></div>
 </section>
 
-<section class="pg" id="p-cust"><div class="card"><input id="cq" aria-label="Search customers by name or mobile" placeholder="Search customers by name or mobile…"><div class="wrap"><table><thead><tr><th scope="col">Customer</th><th scope="col">Visits</th><th scope="col">Spent</th><th scope="col">Points</th><th scope="col">Due</th></tr></thead><tbody id="cb"></tbody></table></div></div></section>
+<section class="pg" id="p-cust"><div class="card">
+ <div class="row" style="align-items:flex-end;margin-bottom:8px">
+  <div style="flex:2 1 240px"><label for="cq">Search customer</label><input id="cq" aria-label="Search customers by name or mobile" placeholder="Search by name or mobile…"></div>
+  <div style="flex:1 1 160px"><label for="cPtsOp">Points scanner</label><select id="cPtsOp" aria-label="Points filter"><option value="all">All points</option><option value="gt">Greater than (&gt;)</option><option value="gte">At least (&ge;)</option><option value="lt">Less than (&lt;)</option><option value="lte">At most (&le;)</option><option value="eq">Equal to (=)</option></select></div>
+  <div style="flex:0 1 120px"><label for="cPtsVal">Points</label><input id="cPtsVal" type="number" min="0" inputmode="numeric" aria-label="Points threshold" placeholder="e.g. 100"></div>
+  <div style="flex:0 0 auto"><button class="btn g" id="cPtsClr" type="button" style="min-height:44px">Reset</button></div>
+ </div>
+ <div id="cScanStat" class="mu" style="margin-bottom:8px;font-size:12px"></div>
+ <div class="wrap"><table><thead><tr><th scope="col">Customer</th><th scope="col">Visits</th><th scope="col">Spent</th><th scope="col">Points</th><th scope="col">Due</th></tr></thead><tbody id="cb"></tbody></table></div>
+</div></section>
 
 <section class="pg" id="p-sales">
 <div class="card"><div class="row" style="align-items:flex-end;margin-bottom:0"><div style="flex:0 1 200px"><label>Period</label><select id="perSel" aria-label="Sales period"><option value="today">Today</option><option value="week">This week</option><option value="month">This month</option><option value="year">This year</option><option value="custom">Custom range</option><option value="all">All bills</option></select></div><div style="flex:1 1 260px"><label>Search</label><input id="sq" aria-label="Search sales by customer, mobile or invoice" autocomplete="off" placeholder="Customer name, mobile number or invoice no."></div></div>
@@ -917,6 +926,18 @@ function receivePayment(phone,amount){return serial(async()=>{
  if(a<=0)throw new Error('Enter an amount greater than zero');
  await putV(`Customers!E${c.row}`,[[c.balance-a]]);
  return c.balance-a})}
+function redeemPoints(phone,pts){return serial(async()=>{
+ const ph=digitsOf(phone);
+ let c=S.customers.find(x=>x.phone===ph);
+ if(!c||!c.row)c=(await readCustomers()).find(x=>x.phone===ph);
+ if(!c)throw new Error('Customer not found');
+ const avail=Math.max(0,+c.points||0);
+ const p=Math.floor(+pts||0);
+ if(p<=0)throw new Error('Enter points greater than zero');
+ if(p>avail)throw new Error('Only '+avail+' points available');
+ const next=avail-p;
+ await putV(`Customers!G${c.row}`,[[next]]);
+ return next})}
 function saveSettings(d){return serial(async()=>{
  const keys=(await getV('Settings!A2:A')).map(r=>String((r||[])[0]||'').trim());
  const updates=[],appends=[];
@@ -931,7 +952,7 @@ function saveSettings(d){return serial(async()=>{
  if(appends.length)ops.push(addV('Settings!A1',appends));
  if(ops.length)await Promise.all(ops);
  return true})}
-const SERVER={getData,findBill,saveBill,updateBill,addCustomer,searchBills,deleteBill,saveProduct,deleteProduct,receivePayment,saveSettings};
+const SERVER={getData,findBill,saveBill,updateBill,addCustomer,searchBills,deleteBill,saveProduct,deleteProduct,receivePayment,redeemPoints,saveSettings};
 
 const rpc=(fn,...a)=>(TOK&&TOK.exp>Date.now())?SERVER[fn](...a):getToken(true).then(()=>SERVER[fn](...a));
 let cacheT=null;
@@ -1736,15 +1757,48 @@ $('ib').onclick=async e=>{const t=e.target;
 /* customers */
 function rCust(){
  const q=$('cq').value.toLowerCase().trim();
- const cs=[];for(let i=0;i<S.customers.length;i++){const c=S.customers[i];if(!q||(c._nameL||c.name.toLowerCase()).includes(q)||c.id.includes(q))cs.push(c);if(cs.length>=100&&q)break}
- const view=cs.slice(0,100);
- $('cb').innerHTML=view.map(c=>`<tr tabindex="0" data-c="${c.id}" style="cursor:pointer"><td><b>${esc(c.name||'—')}</b><div class="mu">${c.id}</div></td><td>${c.visits||0}</td><td>${fm(c.spent||0)}</td><td>${c.points||0}</td><td style="color:${c.balance>0?'var(--bad)':'inherit'}">${c.balance>0?fm(c.balance):'—'}</td></tr>`).join('')+(cs.length>100?`<tr><td colspan="5" class="mu" style="text-align:center;padding:10px">Showing 100 customers. Type to search others.</td></tr>`:'')||'<tr><td colspan="5" class="mu">Customers are added automatically at checkout when a mobile number is entered (or type them into the sheet).</td></tr>'}
-let cqT=null;$('cq').oninput=()=>{clearTimeout(cqT);cqT=setTimeout(rCust,80)};
+ const op=$('cPtsOp')?$('cPtsOp').value:'all';
+ const rawVal=$('cPtsVal')?$('cPtsVal').value.trim():'';
+ const hasVal=op!=='all'&&rawVal!=='';
+ const thr=hasVal?(+rawVal||0):0;
+ let cs=[];
+ for(let i=0;i<S.customers.length;i++){
+  const c=S.customers[i];
+  if(q&&!(c._nameL||c.name.toLowerCase()).includes(q)&&!c.id.includes(q))continue;
+  if(hasVal){
+   const pts=+c.points||0;
+   if(op==='gt'&&!(pts>thr))continue;
+   if(op==='gte'&&!(pts>=thr))continue;
+   if(op==='lt'&&!(pts<thr))continue;
+   if(op==='lte'&&!(pts<=thr))continue;
+   if(op==='eq'&&!(pts===thr))continue;
+  }
+  cs.push(c);
+ }
+ if(hasVal)cs.sort((a,b)=>(+b.points||0)-(+a.points||0));
+ const totalPts=cs.reduce((s,c)=>s+(+c.points||0),0);
+ if($('cScanStat'))$('cScanStat').textContent=`${cs.length} customer${cs.length===1?'':'s'} · ${totalPts.toLocaleString('en-IN')} total pts`;
+ const lim=hasVal?300:100;
+ const view=cs.slice(0,lim);
+ $('cb').innerHTML=view.map(c=>`<tr tabindex="0" data-c="${c.id}" style="cursor:pointer"><td><b>${esc(c.name||'—')}</b><div class="mu">${c.id}</div></td><td>${c.visits||0}</td><td>${fm(c.spent||0)}</td><td>${c.points||0}</td><td style="color:${c.balance>0?'var(--bad)':'inherit'}">${c.balance>0?fm(c.balance):'—'}</td></tr>`).join('')+(cs.length>lim?`<tr><td colspan="5" class="mu" style="text-align:center;padding:10px">Showing ${lim} of ${cs.length} customers. Refine search or points filter.</td></tr>`:'')||'<tr><td colspan="5" class="mu">'+(hasVal||q?'No customers match this filter.':'Customers are added automatically at checkout when a mobile number is entered (or type them into the sheet).')+'</td></tr>'}
+let cqT=null;
+$('cq').oninput=()=>{clearTimeout(cqT);cqT=setTimeout(rCust,80)};
+if($('cPtsOp'))$('cPtsOp').onchange=rCust;
+if($('cPtsVal'))$('cPtsVal').oninput=()=>{clearTimeout(cqT);cqT=setTimeout(rCust,80)};
+if($('cPtsClr'))$('cPtsClr').onclick=()=>{$('cq').value='';if($('cPtsOp'))$('cPtsOp').value='all';if($('cPtsVal'))$('cPtsVal').value='';rCust()};
 $('cb').onclick=e=>{const tr=e.target.closest('tr[data-c]');if(!tr)return;const c=S.customers.find(x=>x.id===tr.dataset.c),bs=S.bills.filter(b=>b.phone===c.id);
- $('mbox').innerHTML=`<h2>${esc(c.name||c.id)}</h2><div class="mu">${c.id} · ${c.visits||0} visits · ${fm(c.spent||0)} spent</div>`+(c.balance>0?`<div class="row" style="margin-top:10px"><div><label>Ledger due ${fm(c.balance)}. Payment received</label><input id="rp" aria-label="Amount received" type="number" min="0"></div><div style="flex:0"><label>&nbsp;</label><button class="btn" id="rb">Receive</button></div></div>`:'')+
+ const pts=Math.max(0,+c.points||0);
+ $('mbox').innerHTML=`<h2>${esc(c.name||c.id)}</h2><div class="mu">${c.id} · ${c.visits||0} visits · ${fm(c.spent||0)} spent · <b>${pts} pts</b></div>`+
+ (pts>0?`<div class="row" style="margin-top:10px;align-items:flex-end"><div><label for="mrPts">Manual redeem points (available: ${pts} pts)</label><input id="mrPts" aria-label="Points to redeem" type="number" min="1" max="${pts}" inputmode="numeric" placeholder="Enter points"></div><div style="flex:0"><button class="btn" id="mrBtn" type="button" style="min-height:44px">Redeem</button></div></div>`:'<div class="mu" style="margin-top:8px">No loyalty points available to redeem.</div>')+
+ (c.balance>0?`<div class="row" style="margin-top:10px"><div><label>Ledger due ${fm(c.balance)}. Payment received</label><input id="rp" aria-label="Amount received" type="number" min="0"></div><div style="flex:0"><label>&nbsp;</label><button class="btn" id="rb">Receive</button></div></div>`:'')+
  `<h2 style="margin-top:12px">Purchase history</h2>`+(bs.map(b=>`<div class="res" tabindex="0" data-b="${b.id}"><div><b>${b.inv}</b><div class="mu">${dt(b.ts)} · ${b.items.map(i=>esc(i.name)).join(', ').slice(0,60)}</div></div><b>${fm(b.total)}</b></div>`).join('')||'<div class="mu">No bills in recent history.</div>')+`<button class="btn g big" id="mc" style="margin-top:12px">Close</button>`;
  $('modal').classList.add('on');$('mc').onclick=()=>$('modal').classList.remove('on');
  $('mbox').querySelectorAll('[data-b]').forEach(d=>d.onclick=()=>showReceipt(S.bills.find(b=>b.id===d.dataset.b)));
+ if($('mrBtn'))$('mrBtn').onclick=()=>{const want=Math.floor(+$('mrPts').value||0);if(want<=0)return toast('Enter points greater than zero');
+  const cc=S.customers.find(x=>x.id===c.id);const was=cc?Math.max(0,+cc.points||0):0;
+  if(want>was)return toast('Only '+was+' points available');
+  if(cc)cc.points=was-want;R();toast(`Redeemed ${want} pts · ${was-want} pts left`);$('modal').classList.remove('on');
+  rpc('redeemPoints',c.id,want).then(()=>saveCache()).catch(x=>{if(cc)cc.points=was;R();toast('Not saved: '+x.message)})};
  if($('rb'))$('rb').onclick=()=>{const a=Math.min(+$('rp').value||0,c.balance);if(a<=0)return;
  const cc=S.customers.find(x=>x.id===c.id);const was=cc?cc.balance:0;
  if(cc)cc.balance=Math.max(0,was-a);R();toast('Received '+fm(a));$('modal').classList.remove('on');
