@@ -274,9 +274,10 @@ body[data-tab="bill"] #p-bill #itemsCard .ci>div:nth-child(4){min-width:auto!imp
 </section>
 
 <section class="pg" id="p-lab"><div class="card"><h2>Barcode label printing</h2>
- <div class="row"><div><label>Label size</label><select id="lSize" aria-label="Label size"><option value="50x25">50 × 25 mm roll</option><option value="38x25">38 × 25 mm roll</option><option value="40x30">40 × 30 mm roll</option><option value="58x40">58 × 40 mm roll</option><option value="a4">A4 sheet (48 × 28 mm labels)</option></select></div></div>
+ <input type="hidden" id="lSize" value="50x25">
+ <div class="mu" style="margin-bottom:8px">Label size: <b style="color:var(--tx)">50 × 25 mm roll</b></div>
  <div class="mu">Preview (first item with a quantity)</div><div id="lPrev" style="margin:8px 0"></div>
- <button class="btn" id="lDl">Download printable file</button> <button class="btn g" id="lPrint">Print here</button> <button class="btn g" id="lClr">Clear</button>
+ <button class="btn" id="lPrint">Print here</button> <button class="btn g" id="lClr">Clear</button>
  <div class="mu" style="margin-top:8px">Each label shows the shop name, product name, a large Code 128 barcode of the SKU, the SKU number and the selling price. Scanning it at billing adds the item.</div></div>
 <div class="card"><input id="lq" aria-label="Filter items for labels" placeholder="Filter items…"><div class="wrap"><table><thead><tr><th scope="col">Item</th><th scope="col">Price</th><th scope="col">Labels</th></tr></thead><tbody id="lb"></tbody></table></div></div></section>
 
@@ -1773,7 +1774,8 @@ function catIcon(cat){
  if(c.includes('TSHIRT')||c.includes('T-SHIRT')||c.includes('TEE'))return '<svg viewBox="0 0 24 24"><path d="M8 4l2 2h4l2-2 4 3-2 4-2-1v10H8V10l-2 1-2-4 4-3z"/></svg>';
  if(c.includes('SHIRT'))return '<svg viewBox="0 0 24 24"><path d="M8 4l4 3 4-3 4 3-2 4-2-1v10H8V10l-2 1-2-4 4-3z"/><path d="M12 7v13"/><path d="M9.5 4.5L12 7l2.5-2.5"/></svg>';
  if(c.includes('SHORT'))return '<svg viewBox="0 0 24 24"><path d="M6 4h12l1 12h-5l-2-5-2 5H5L6 4z"/><path d="M6 8h12"/></svg>';
- if(c.includes('JEAN')||c.includes('PANT')||c.includes('TROUSER')||c.includes('DENIM'))return '<svg viewBox="0 0 24 24"><path d="M7 3h10l1 18h-4.5L12 10l-1.5 11H6L7 3z"/><path d="M7 7h10"/></svg>';
+ if(c.includes('JEAN')||c.includes('DENIM'))return '<svg viewBox="0 0 24 24"><path d="M6.5 3h11l1.2 18H14L12 10.5 10 21H5.3L6.5 3z"/><path d="M6.3 6.2h11.4"/><path d="M12 6.2v4.3"/><path d="M6.5 9.2c1.6 0 2.5-.9 2.7-2.6"/><path d="M17.5 9.2c-1.6 0-2.5-.9-2.7-2.6"/></svg>';
+ if(c.includes('PANT')||c.includes('TROUSER')||c.includes('CHINO'))return '<svg viewBox="0 0 24 24"><path d="M7 3h10l.6 18h-4.2L12 10.5 10.6 21H6.4L7 3z"/><path d="M7 5.5h10"/><path d="M9.5 6.5l-.6 13.5"/><path d="M14.5 6.5l.6 13.5"/></svg>';
  if(c.includes('SOCK'))return '<svg viewBox="0 0 24 24"><path d="M9 3h5v10l3.5 3a2.5 2.5 0 0 1-3.3 3.7L9 15V3z"/><path d="M9 6h5"/></svg>';
  if(c==='UG'||c.includes('UNDER')||c.includes('BRIEF')||c.includes('TRUNK'))return '<svg viewBox="0 0 24 24"><path d="M4 6h16v4l-5 8H9l-5-8V6z"/><path d="M4 9h16"/></svg>';
  return '<svg viewBox="0 0 24 24"><path d="M12 3a2 2 0 1 1 2 2c0 1-2 1.5-2 2.5L4 14h16l-8-6.5"/></svg>';
@@ -2139,7 +2141,7 @@ const doLabels=dl=>{
   toast('Print error: '+(e.message||e));
  }
 };
-$('lPrint').onclick=()=>doLabels(false);$('lDl').onclick=()=>doLabels(true);
+$('lPrint').onclick=()=>doLabels(false);if($('lDl'))$('lDl').onclick=()=>doLabels(true);
 
 // Master Render Function
 function R(){
