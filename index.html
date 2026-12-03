@@ -80,7 +80,7 @@ header #rf{display:inline-block!important}
 :root[data-theme="dark"]{--card:#0e0e0e;--ok:#4ade80;--bad:#f87171;--warn:#fbbf24}
 body{font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent}
 button,input,select,.res,nav,tr[tabindex]{touch-action:manipulation}
-body:not(.authed) #mbar{display:none!important}
+body:not(.authed) #mbar,body:not(.authed) #lbar{display:none!important}
 /* readable small text */
 label{font-size:11px}
 th{font-size:11px}
@@ -124,18 +124,18 @@ body #p-bill>#invBar .invrow>.btn{margin:0 0 0 auto!important;flex:0 0 auto!impo
 #p-inv table td:nth-child(3),#p-inv table th:nth-child(3),
 #p-lab table td:nth-child(2),#p-lab table th:nth-child(2){text-align:right}
 /* mobile bottom total bar */
-#mbar{display:none}
+#mbar,#lbar{display:none}
 nav button .ic{display:none}
 @media screen and (max-width:700px){
  nav{order:4;min-height:58px}
  nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:56px;padding:6px 2px;text-transform:none;letter-spacing:.02em;font-size:10.5px}
  nav button .ic{display:none!important}
  nav button span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
- body.authed[data-tab="bill"] #mbar.on{order:3;flex:none;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 14px;background:var(--card);border-top:1px solid var(--tx)}
- #mbar .mb-t{display:flex;flex-direction:column;line-height:1.1}
- #mbar .mb-t span{font:500 10px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--mu)}
- #mbar .mb-t b{font:600 26px/1.1 var(--serif)}
- #mbar .btn{flex:1 1 auto;max-width:220px;min-height:48px}
+ body.authed[data-tab="bill"] #mbar.on,body.authed[data-tab="lab"] #lbar.on{order:3;flex:none;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 14px;background:var(--card);border-top:1px solid var(--tx)}
+ #mbar .mb-t,#lbar .mb-t{display:flex;flex-direction:column;line-height:1.1}
+ #mbar .mb-t span,#lbar .mb-t span{font:500 10px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--mu)}
+ #mbar .mb-t b,#lbar .mb-t b{font:600 26px/1.1 var(--serif)}
+ #mbar .btn,#lbar .btn{flex:1 1 auto;max-width:220px;min-height:48px}
  #toast{bottom:calc(132px + env(safe-area-inset-bottom,0px))}
  /* tables become readable cards instead of dropping columns */
  #p-sales table,#p-sales tbody,#p-cust table,#p-cust tbody{display:block}
@@ -208,7 +208,7 @@ body[data-tab="bill"] #p-bill #itemsCard .ci>div:nth-child(4){min-width:auto!imp
 @media(min-width:640px){.cat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .cat-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:18px 10px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);cursor:pointer;text-align:center;transition:border-color .15s,background .15s}
 .cat-card:hover,.cat-card:active{border-color:var(--tx);background:color-mix(in srgb,var(--tx) 4%,transparent)}
-.cat-card svg{width:28px;height:28px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.cat-card svg{width:28px;height:28px;stroke:var(--bd);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 .cat-card b{font-size:12px;letter-spacing:.1em;text-transform:uppercase;pointer-events:none}
 .ico-btn{min-height:34px;min-width:34px;padding:6px 8px;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle}
 .ico-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
@@ -273,13 +273,20 @@ body[data-tab="bill"] #p-bill #itemsCard .ci>div:nth-child(4){min-width:auto!imp
 <div class="card"><h2 id="salesTitle">Today's bills</h2><div class="wrap"><table><thead><tr><th scope="col">Invoice</th><th scope="col">When</th><th scope="col">Customer</th><th scope="col">Mode</th><th scope="col">Points</th><th scope="col">Total</th><th scope="col"></th></tr></thead><tbody id="sb"></tbody></table></div></div>
 </section>
 
-<section class="pg" id="p-lab"><div class="card"><h2>Barcode label printing</h2>
+<section class="pg" id="p-lab"><div class="card" style="text-align:center"><h2>Barcode label printing</h2>
  <input type="hidden" id="lSize" value="50x25">
  <div class="mu" style="margin-bottom:8px">Label size: <b style="color:var(--tx)">50 × 25 mm roll</b></div>
- <div class="mu">Preview (first item with a quantity)</div><div id="lPrev" style="margin:8px 0"></div>
- <button class="btn" id="lPrint">Print here</button> <button class="btn g" id="lClr">Clear</button>
- <div class="mu" style="margin-top:8px">Each label shows the shop name, product name, a large Code 128 barcode of the SKU, the SKU number and the selling price. Scanning it at billing adds the item.</div></div>
-<div class="card"><input id="lq" aria-label="Filter items for labels" placeholder="Filter items…"><div class="wrap"><table><thead><tr><th scope="col">Item</th><th scope="col">Price</th><th scope="col">Labels</th></tr></thead><tbody id="lb"></tbody></table></div></div></section>
+ <div class="mu">Preview (first item with a quantity)</div><div id="lPrev" style="margin:10px auto;display:flex;justify-content:center"></div>
+ <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap"><button class="btn" id="lPrint">Print here</button><button class="btn g" id="lClr">Clear</button></div>
+ <div class="mu" style="margin-top:10px">Each label shows the shop name, product name, a large Code 128 barcode of the SKU, the SKU number and the selling price. Scanning it at billing adds the item.</div></div>
+<div class="card"><input id="lq" aria-label="Filter items for labels" placeholder="Search any product, SKU, or category…">
+ <div id="lBatchBar" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:10px 0 2px">
+  <span id="lBatchTxt" class="mu" style="font-size:12px">0 labels selected</span>
+  <div style="display:flex;gap:6px"><button class="btn g s" type="button" id="lSelBtn" style="display:none">Selected only</button></div>
+ </div>
+ <div id="lCatGrid" class="cat-grid" style="display:none"></div>
+ <div id="lInvBar" style="display:none;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 4px"></div>
+ <div class="wrap" id="lWrap"><table><thead><tr><th scope="col">Item</th><th scope="col">Price</th><th scope="col" style="text-align:right">Labels</th></tr></thead><tbody id="lb"></tbody></table></div></div></section>
 
 <section class="pg" id="p-set"><div class="card"><h2>Store &amp; receipt settings</h2>
  <div class="row"><div><label>Store name</label><input id="sName" aria-label="Shop name"></div><div><label>Phone</label><input id="sPhone" aria-label="Shop phone"></div></div>
@@ -392,6 +399,7 @@ body[data-tab="bill"] #p-bill #itemsCard .ci>div:nth-child(4){min-width:auto!imp
 </section>
 </main>
 <div id="mbar"><div class="mb-t"><span>Total</span><b id="mbTot">₹0</b></div><button class="btn" id="mbGo" type="button">Save &amp; print</button></div>
+<div id="lbar"><div class="mb-t"><span>Labels</span><b id="lbTot">0</b></div><button class="btn" id="lbGo" type="button">Print here</button></div>
 <div id="modal" role="dialog" aria-modal="true" aria-label="Dialog"><div id="mbox"></div></div><div id="toast" role="status" aria-live="polite"></div><div id="printArea"></div>
 <div id="gate" role="dialog" aria-modal="true" aria-label="Sign in"><div class="gwall" id="gwall" aria-hidden="true"></div><div class="gmid"><div class="gspot" aria-hidden="true"></div><h1 class="gname" aria-label="Choppers"><span style="--i:0">C</span><span style="--i:1">H</span><span style="--i:2">O</span><span style="--i:3">P</span><span style="--i:4">P</span><span style="--i:5">E</span><span style="--i:6">R</span><span style="--i:7">S</span></h1><div class="gsub">MENS WEAR</div><div class="gbot"><p id="gateMsg">Checking sign-in…</p><button class="btn" id="gateBtn" style="display:none">Sign in with Google</button></div></div></div>
 <script>
@@ -2225,18 +2233,90 @@ function paintSales(res){
   const perTitle=SALES.period==='custom'?('Custom range'+($('sFrom')&&$('sFrom').value?' ('+$('sFrom').value+($('sTo')&&$('sTo').value&&$('sTo').value!==$('sFrom').value?' to '+$('sTo').value:'')+')':'')):PERIOD_NAME[SALES.period];
   $('salesTitle').textContent=(SALES.q?'Search · ':'')+perTitle+(res.count>res.bills.length?` · newest ${res.bills.length} of ${res.count}`:'');
 }
-function prevLab(){const p=S.products.find(x=>S.lab.q[x.id]>0)||S.products[0];const per=$('lSize').value==='a4'?1:2;$('lPrev').innerHTML=p?`<div style="display:flex;gap:${LGAP}mm;width:fit-content">${Array.from({length:per},()=>lblHtml(p)).join('')}</div>`:'<span class="mu">Add products in Stock first.</span>'}
-function rLab(){
- const ae=document.activeElement;if(ae&&ae.closest&&ae.closest('#lb'))return;
+let _labCat=null,_labSelOnly=false;
+function labStats(){
+ let total=0,rows=0;
+ for(const id in S.lab.q){const n=S.lab.q[id]|0;if(n>0){total+=n;rows++}}
+ return{total,rows};
+}
+function updLabBar(){
+ const st=labStats();
+ if($('lBatchTxt'))$('lBatchTxt').textContent=st.total?`${st.total} label${st.total===1?'':'s'} (${st.rows} row${st.rows===1?'':'s'})`:'0 labels selected';
+ if($('lSelBtn')){
+  $('lSelBtn').style.display=(st.total||_labSelOnly)?'':'none';
+  $('lSelBtn').classList.toggle('on',_labSelOnly);
+  $('lSelBtn').textContent=_labSelOnly?'Show all':'Selected only';
+ }
+ const lb=$('lbar');
+ if(lb){
+  lb.classList.toggle('on',st.total>0);
+  if($('lbTot'))$('lbTot').textContent=`${st.total} (${st.rows} row${st.rows===1?'':'s'})`;
+ }
+}
+function labReset(){_labCat=null;_labSelOnly=false;if($('lq'))$('lq').value='';rLab(true)}
+function prevLab(){const p=S.products.find(x=>S.lab.q[x.id]>0)||S.products[0];const per=$('lSize').value==='a4'?1:2;$('lPrev').innerHTML=p?`<div style="display:flex;gap:${LGAP}mm;width:fit-content">${Array.from({length:per},()=>lblHtml(p)).join('')}</div>`:'<span class="mu">Add products in Stock first.</span>';updLabBar()}
+function rLab(force){
+ const ae=document.activeElement;if(!force&&ae&&ae.closest&&ae.closest('#lb'))return;
  const q=$('lq').value.toLowerCase().trim();
- const ps=[];for(let i=0;i<S.products.length;i++){const p=S.products[i];if(!q||[p.sku,p.name,p.cat].join(' ').toLowerCase().includes(q))ps.push(p);if(ps.length>=100&&q)break}
- const view=ps.slice(0,100);
- $('lb').innerHTML=view.map(p=>`<tr><td><b>${esc(p.name)}</b><div class="mu">${esc(p.sku)}</div></td><td>${fm(p.price)}</td><td><input type="number" min="0" style="width:80px" data-id="${p.id}" aria-label="Copies of ${esc(p.name)}" value="${S.lab.q[p.id]||''}"></td></tr>`).join('')+(ps.length>100?`<tr><td colspan="3" class="mu" style="text-align:center;padding:10px">Showing 100 items. Type to filter.</td></tr>`:'')||'<tr><td colspan="3" class="mu">Add products in Stock first.</td></tr>';
+ const grid=$('lCatGrid'),bar=$('lInvBar'),wrap=$('lWrap');
+ updLabBar();
+ if(!q&&_labCat===null&&!_labSelOnly){
+  if(bar){bar.style.display='none';bar.innerHTML=''}
+  if(wrap)wrap.style.display='none';
+  if(grid){
+   grid.style.display='grid';
+   const set=new Set();
+   for(let i=0;i<S.products.length;i++)set.add(((S.products[i].cat||'').trim()||'Uncategorized').toUpperCase());
+   const cats=[...set].sort((a,b)=>a.localeCompare(b));
+   grid.innerHTML=cats.map(cat=>`<button class="cat-card" type="button" data-lcat="${esc(cat)}">${catIcon(cat)}<b>${esc(cat)}</b></button>`).join('')||'<div class="mu" style="grid-column:1/-1;padding:12px 0">Add products in Stock first.</div>';
+  }
+  prevLab();
+  return;
+ }
+ if(grid)grid.style.display='none';
+ if(wrap)wrap.style.display='';
+ if(bar){
+  if(!q&&(_labCat!==null||_labSelOnly)){
+   bar.style.display='flex';
+   bar.innerHTML=`<button class="btn g s" type="button" id="lBack">← Back to categories</button><b style="font-size:12px;letter-spacing:.08em">${_labSelOnly?'SELECTED':esc(_labCat)}</b>`;
+   $('lBack').onclick=labReset;
+  }else{
+   bar.style.display='none';bar.innerHTML='';
+  }
+ }
+ const ps=[];
+ for(let i=0;i<S.products.length;i++){
+  const p=S.products[i];
+  if(_labSelOnly&&!((S.lab.q[p.id]|0)>0))continue;
+  if(q){if(![p.sku,p.name,p.cat].join(' ').toLowerCase().includes(q))continue;if(ps.length>=100)break}
+  else if(!_labSelOnly&&_labCat!==null){const k=((p.cat||'').trim()||'Uncategorized').toUpperCase();if(k!==_labCat)continue}
+  ps.push(p);
+ }
+ const view=ps.slice(0,150);
+ const backRow=(!q&&(_labCat!==null||_labSelOnly))?`<tr><td colspan="3" style="text-align:center;padding:10px"><button class="btn g s" type="button" data-lback="1">← Back to categories</button></td></tr>`:'';
+ $('lb').innerHTML=(view.map(p=>{
+  const v=S.lab.q[p.id]|0;
+  return `<tr><td><b>${esc(p.name)}</b><div class="mu">${esc(p.sku)}</div></td><td>${fm(p.price)}</td><td style="text-align:right;white-space:nowrap"><div style="display:inline-flex;align-items:center;gap:4px;justify-content:flex-end"><input type="number" min="0" inputmode="numeric" style="width:54px;text-align:center;padding:6px 4px" data-id="${p.id}" aria-label="Copies of ${esc(p.name)}" value="${v||''}" placeholder="0"><button class="btn g s" type="button" data-ladd="2" data-id="${p.id}" style="min-height:34px;padding:4px 8px">+2</button><button class="btn g s" type="button" data-ladd="10" data-id="${p.id}" style="min-height:34px;padding:4px 8px">+10</button></div></td></tr>`;
+ }).join('')+(ps.length>150?`<tr><td colspan="3" class="mu" style="text-align:center;padding:10px">Showing 150 items. Type to filter.</td></tr>`:'')+backRow)||'<tr><td colspan="3" class="mu">No matching items.</td></tr>';
  prevLab();
 }
-let lqT=null;$('lq').oninput=()=>{clearTimeout(lqT);lqT=setTimeout(rLab,80)};$('lSize').onchange=prevLab;
+let lqT=null;$('lq').oninput=()=>{clearTimeout(lqT);lqT=setTimeout(()=>rLab(true),80)};$('lSize').onchange=prevLab;
+if($('lCatGrid'))$('lCatGrid').onclick=e=>{const c=e.target.closest('[data-lcat]');if(c){_labCat=c.dataset.lcat;_labSelOnly=false;rLab(true)}};
+if($('lSelBtn'))$('lSelBtn').onclick=()=>{_labSelOnly=!_labSelOnly;rLab(true)};
+if($('lbGo'))$('lbGo').onclick=()=>$('lPrint').click();
+$('lb').onclick=e=>{
+ const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.lback){labReset();return}
+ if(t.dataset.ladd&&t.dataset.id){
+  const id=t.dataset.id,cur=S.lab.q[id]|0,next=Math.min(500,cur+(+t.dataset.ladd||0));
+  S.lab.q[id]=next;
+  const inp=$('lb').querySelector(`input[data-id="${CSS.escape(id)}"]`);
+  if(inp)inp.value=next||'';
+  prevLab();
+ }
+};
 $('lb').oninput=e=>{if(e.target.dataset.id){S.lab.q[e.target.dataset.id]=Math.max(0,Math.round(+e.target.value||0));prevLab()}};
-$('lClr').onclick=()=>{S.lab.q={};rLab()};
+$('lClr').onclick=()=>{S.lab.q={};_labSelOnly=false;rLab(true)};
 let LAST=null;
 const LCSS=`*{box-sizing:border-box}body{margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}.lbl{background:#fff;color:#000;display:flex;flex-direction:column;justify-content:space-between;padding:1.2mm 1.6mm;overflow:hidden;line-height:1.1;break-inside:avoid;box-sizing:border-box}.lbl-top{display:flex;justify-content:space-between;align-items:flex-start;gap:2mm;flex:none}.lbl-price{font-family:Inter,Helvetica,Arial,sans-serif;font-weight:800;letter-spacing:-.03em;line-height:1;white-space:nowrap;flex:none}.lbl-brand{font-weight:700;letter-spacing:.1em;text-transform:uppercase;text-align:right;line-height:1.15;max-width:60%;min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.lbl-name{font-weight:500;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:.7mm;padding-bottom:.6mm;border-bottom:.25mm solid #000;line-height:1.2;flex:none}.lbl-bc{display:flex;flex-direction:column;align-items:stretch;justify-content:center;flex:1 1 auto;min-height:0;margin:.8mm 0 .5mm;width:100%}.lbl-bc svg{width:100%;flex:1 1 auto;height:0;min-height:8mm;max-height:none;display:block;shape-rendering:crispEdges}.lbl-sku{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;letter-spacing:.2em;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1;flex:none}.lg{display:flex;flex-wrap:wrap}.lrow{display:flex;gap:3mm;break-after:auto;break-inside:avoid;overflow:hidden;margin:0;padding:0}.lrow+.lrow{break-before:page;page-break-before:always}html,body{height:auto}`;
 async function dlDoc(){
