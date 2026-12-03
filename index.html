@@ -919,8 +919,7 @@ function deleteProduct(sku){return serial(async()=>{
  return true})}
 function receivePayment(phone,amount){return serial(async()=>{
  const ph=digitsOf(phone);
- let c=S.customers.find(x=>x.phone===ph);
- if(!c||!c.row)c=(await readCustomers()).find(x=>x.phone===ph);
+ const c=(await readCustomers()).find(x=>x.phone===ph);
  if(!c)throw new Error('Customer not found');
  const a=Math.min(Math.max(+amount||0,0),c.balance);
  if(a<=0)throw new Error('Enter an amount greater than zero');
@@ -928,8 +927,7 @@ function receivePayment(phone,amount){return serial(async()=>{
  return c.balance-a})}
 function redeemPoints(phone,pts){return serial(async()=>{
  const ph=digitsOf(phone);
- let c=S.customers.find(x=>x.phone===ph);
- if(!c||!c.row)c=(await readCustomers()).find(x=>x.phone===ph);
+ const c=(await readCustomers()).find(x=>x.phone===ph);
  if(!c)throw new Error('Customer not found');
  const avail=Math.max(0,+c.points||0);
  const p=Math.floor(+pts||0);
