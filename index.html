@@ -265,14 +265,14 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(#invNo
  <div class="card"><h2 id="pTitle">Add product</h2>
   <div class="row"><div style="flex:1 1 100%"><label>SKU / barcode</label><input id="pSku" aria-label="SKU or barcode" placeholder="Scan or enter SKU"></div></div>
   <div class="row">
-   <div style="flex:1 1 140px;min-width:0"><label for="pNameSel">Name</label><select id="pNameSel" aria-label="Product name"></select><input id="pName" aria-label="New product name" placeholder="Enter new product name" style="display:none;margin-top:6px"></div>
-   <div style="flex:1 1 140px;min-width:0"><label for="pCatSel">Category</label><select id="pCatSel" aria-label="Category"></select><input id="pCat" aria-label="New category" placeholder="Enter new category" style="display:none;margin-top:6px"></div>
+   <div style="flex:1 1 0;min-width:0"><label for="pNameSel">Name</label><select id="pNameSel" aria-label="Product name"></select><input id="pName" aria-label="New product name" placeholder="Enter new product name" style="display:none;margin-top:6px"></div>
+   <div style="flex:1 1 0;min-width:0"><label for="pCatSel">Category</label><select id="pCatSel" aria-label="Category"></select><input id="pCat" aria-label="New category" placeholder="Enter new category" style="display:none;margin-top:6px"></div>
   </div>
-  <div class="row">
-   <div style="flex:1 1 140px;min-width:0"><label>Selling price ₹ (incl. GST)</label><input id="pPrice" aria-label="Selling price including GST" type="number" min="0" placeholder="0"></div>
-   <div style="flex:1 1 100px;min-width:0"><label>GST %</label><input id="pTax" aria-label="GST percent" type="number" min="0" value="5"></div>
+  <div class="row" style="align-items:flex-end">
+   <div style="flex:1 1 0;min-width:0"><label>Selling price ₹ (incl. GST)</label><input id="pPrice" aria-label="Selling price including GST" type="number" min="0" placeholder="0"></div>
+   <div style="flex:1 1 0;min-width:0"><label>GST %</label><input id="pTax" aria-label="GST percent" type="number" min="0" value="5"></div>
   </div>
-  <div style="display:flex;gap:10px"><button class="btn" id="pSave" style="flex:2">Save product</button><button class="btn g" id="pClr" style="flex:1">Clear</button></div></div>
+  <div style="display:flex;gap:10px"><button class="btn" id="pSave" style="flex:1 1 0">Save product</button><button class="btn g" id="pClr" style="flex:1 1 0">Clear</button></div></div>
  <div class="card"><input id="iq" aria-label="Filter products" placeholder="Search any product, SKU, or category…"><div id="pCatGrid" class="cat-grid" style="display:none"></div><div id="pInvBar" style="display:none;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 4px"></div><div class="wrap" id="pInvWrap"><table id="pInvTbl"><thead id="ih"><tr><th scope="col">SKU</th><th scope="col">Item</th><th scope="col">Price</th><th scope="col"></th></tr></thead><tbody id="ib"></tbody></table></div></div>
 </section>
 
@@ -318,33 +318,6 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(#invNo
  <div class="row"><div><label>Thermal paper</label><select id="sPaper" aria-label="Receipt paper width"><option value="58">58 mm</option><option value="80">80 mm</option></select></div>
  <div><label>Cashier name (this device)</label><input id="sCash" aria-label="Cashier name"></div></div>
  <div class="row"><div><label>Bill position shift (mm, this device)</label><input id="sShift" type="number" step="0.5" min="-8" max="8" value="0" inputmode="decimal" aria-label="Bill position shift in millimetres. Positive moves the print right, negative moves it left"></div><div style="align-self:end;color:var(--mu);font-size:11px;padding-bottom:8px">0 = centred. If the left margin is bigger than the right, enter a negative number (e.g. -2); if the right is bigger, enter a positive number.</div></div>
-<div style="margin:10px 0 14px;padding:12px;border:1px solid var(--bd);border-radius:8px;background:color-mix(in srgb,var(--tx) 2.5%,transparent)">
- <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap">
-  <b style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mu)">Silent One-Tap Printers (No Dialog)</b>
-  <button class="btn g s" id="btnRefreshPrinters" type="button">Scan connected printers</button>
- </div>
- <div class="row" style="align-items:flex-end;margin-bottom:10px">
-  <div style="flex:1 1 220px">
-   <label for="selReceiptPrinter">Thermal receipt printer (ESC/POS)</label>
-   <select id="selReceiptPrinter" aria-label="Select thermal receipt printer"><option value="">Browser print dialog (not paired)</option></select>
-  </div>
-  <div style="flex:0 0 auto;display:flex;gap:6px">
-   <button class="btn g" id="btnSilentUsb" type="button" style="min-height:44px">Pair receipt printer</button>
-   <button class="btn g" id="btnTestReceipt" type="button" style="min-height:44px">Test</button>
-  </div>
- </div>
- <div class="row" style="align-items:flex-end;margin-bottom:8px">
-  <div style="flex:1 1 220px">
-   <label for="selBarcodePrinter">Barcode label printer (TSPL)</label>
-   <select id="selBarcodePrinter" aria-label="Select barcode label printer"><option value="">Browser print dialog (not paired)</option></select>
-  </div>
-  <div style="flex:0 0 auto;display:flex;gap:6px">
-   <button class="btn g" id="btnPairBarcode" type="button" style="min-height:44px">Pair barcode printer</button>
-   <button class="btn g" id="btnTestBarcode" type="button" style="min-height:44px">Test</button>
-  </div>
- </div>
- <div id="silentPrintStatus" class="mu" style="font-size:12px;line-height:1.4">Connect &amp; pair your USB printers once — both choices are saved automatically for one-tap silent printing.</div>
-</div>
  <div class="row"><div><label>Receipt footer / return policy</label><input id="sNote" aria-label="Receipt footer message"></div></div>
  <div class="mu" style="margin-bottom:12px"><a href="https://docs.google.com/spreadsheets/d/1-DwoI6W0R1mpZ4Gj-EHzWiTouH3GtiO7x74Hf44Mf5g" target="_blank" rel="noopener" style="color:inherit">Open Google Sheet</a></div><button class="btn" id="sSave">Save settings</button></div>
 
@@ -576,7 +549,7 @@ const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const TABS=[['bill','Billing'],['inv','Products'],['cust','Customers'],['sales','Sales'],['lab','Labels'],['set','Settings']];
 const NAVIC={"bill": `<path d="M5 3v18l2.5-1.6L10 21l2-1.6 2 1.6 2.5-1.6L19 21V3l-2.5 1.6L14 3l-2 1.6L10 3 7.5 4.6z"/><path d="M9 9h6M9 13h6"/>`, "inv": `<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>`, "cust": `<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>`, "sales": `<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>`, "lab": `<path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1"/>`, "set": `<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>`};
 $('nav').innerHTML=TABS.map(t=>`<button data-t="${t[0]}"><span>${t[1]}</span></button>`).join('');
-function tab(t){document.querySelectorAll('.pg').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));document.body.dataset.tab=t;document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('on',b.dataset.t===t);b.setAttribute('aria-current',b.dataset.t===t?'page':'false')});if(t==='set')fillSet();if(t==='inv'){_invCat=null;rInv()}if(t==='lab'){_labCat=null;rLab(true)}if(t==='cust')rCust();if(t==='lab')rLab();if(t==='sales')refreshSales();if(t==='bill')setTimeout(()=>$('q').focus(),50)}
+function tab(t){document.querySelectorAll('.pg').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));document.body.dataset.tab=t;document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('on',b.dataset.t===t);b.setAttribute('aria-current',b.dataset.t===t?'page':'false')});if(t==='set')fillSet();if(t==='inv'){_invCat=null;rInv()}if(t==='lab'){_labCat=null;rLab(true)}if(t==='cust')rCust();if(t==='sales')refreshSales();if(t==='bill')setTimeout(()=>$('q').focus(),50)}
 $('nav').onclick=e=>{const b=e.target.closest('button');const t=b&&b.dataset.t;if(t)tab(t)};tab('bill');
 setInterval(()=>$('clock').textContent=DTF_CLOCK.format(Date.now()),15000);
 
@@ -1139,9 +1112,11 @@ document.addEventListener('visibilitychange',()=>{
   // signed in earlier today: renew automatically, no tap needed
   if(!navigator.onLine){gateOpen();$('st').textContent='Offline: bills will sync when you are back online.';return}
   gateShow('Renewing sign-in…',false);
-  try{await getToken(false);await load();gateOpen()}catch(e){gateShow('Tap to continue.',true)}
+  try{await getToken(false);if(S.products.length){gateOpen();load().catch(()=>{});return}await load();gateOpen()}catch(e){gateShow('Tap to continue.',true)}
   return}
- try{await getToken(false);await load();gateOpen()}catch(e){
+ try{await getToken(false);
+  if(S.products.length){gateOpen();load().catch(e=>{if(e.code==='needs_auth'||e.code==='popup')gateShow('Sign in with your Google account to open the app.',true);else $('st').textContent='Could not refresh shop data: '+e.message});return}
+  await load();gateOpen()}catch(e){
   if(e.code==='needs_auth'||e.code==='popup')gateShow('Sign in with your Google account to open the app.',true);
   else if(lsGet('cmw-email')){gateOpen();$('st').textContent='Could not load shop data: '+e.message}
   else gateShow('Could not connect: '+e.message+'. Check your internet and try again.',true)}
@@ -1495,7 +1470,7 @@ function applyResult(res,wasEdit,localInv){
  S.bills=k>=0?S.bills.map((x,i)=>i===k?b:x):[b].concat(S.bills).slice(0,300);
  (res.customers||[]).forEach(cu=>{const i=S.customers.findIndex(x=>x.id===cu.id);if(i>=0)S.customers[i]=cu;else S.customers.push(cu)});
  if(!wasEdit)S.nextNo=Math.max(S.nextNo||0,b.no+1);
- rebuildIndexes();saveCache();
+ (res.customers||[]).forEach(cu=>{if(cu.id){if(!cu._nameL&&cu.name)cu._nameL=cu.name.toLowerCase();S._custById.set(cu.id,cu)}});saveCache();
  R()}
 async function submit(printIt){
  const c=calc();if(!c.ls.length)return toast('Bill is empty');
@@ -1603,140 +1578,6 @@ function loadBill(b){
 }
 function invoiceText(b){const m=billModel(b);return [...headerLines(m),...billLines(m).map(x=>x[0])].join('\n')}
 
-// --- Dual Silent Hardware Printing Engine (Thermal Receipt ESC/POS + Barcode Label TSPL) ---
-let connectedPrinters=[];
-function printerIdOf(port,idx){
- const info=port&&port.getInfo?port.getInfo():{};
- const v=info.usbVendorId?info.usbVendorId.toString(16).toUpperCase().padStart(4,'0'):'0000';
- const p=info.usbProductId?info.usbProductId.toString(16).toUpperCase().padStart(4,'0'):'0000';
- return `usb:${v}:${p}:${idx}`;
-}
-function printerLabelOf(port,idx){
- const info=port&&port.getInfo?port.getInfo():{};
- if(info.usbVendorId||info.usbProductId){
-  const v=(info.usbVendorId||0).toString(16).toUpperCase().padStart(4,'0');
-  const p=(info.usbProductId||0).toString(16).toUpperCase().padStart(4,'0');
-  return `USB Printer #${idx+1} (VID ${v} · PID ${p})`;
- }
- return `Serial Printer #${idx+1}`;
-}
-function getSavedPrinterPort(role){
- const key=role==='barcode'?'cmw-printer-barcode':'cmw-printer-receipt';
- const saved=lsGet(key);
- if(!saved)return null;
- const hit=connectedPrinters.find(x=>x.id===saved);
- return hit?hit.port:null;
-}
-async function writeBytesToPort(port,bytes){
- if(!port)return false;
- try{
-  if(!port.writable)await port.open({baudRate:9600});
-  const writer=port.writable.getWriter();
-  await writer.write(bytes);
-  writer.releaseLock();
-  return true;
- }catch(e){
-  console.warn('Silent printer write error:',e);
-  return false;
- }
-}
-async function refreshConnectedPrinters(showToast){
- if(!('serial' in navigator)){
-  updateSilentUsbStatus();
-  if(showToast)toast('USB silent printing requires Desktop Chrome or Edge');
-  return;
- }
- try{
-  const ports=await navigator.serial.getPorts();
-  const seen={};
-  connectedPrinters=ports.map(port=>{
-   const info=port.getInfo?port.getInfo():{};
-   const base=`${info.usbVendorId||0}:${info.usbProductId||0}`;
-   const idx=seen[base]||0;seen[base]=idx+1;
-   return{id:printerIdOf(port,idx),label:printerLabelOf(port,idx),port};
-  });
-  // Migrate legacy single-printer flag if present
-  if(!lsGet('cmw-printer-receipt')&&lsGet('cmw-silent-usb')==='1'&&connectedPrinters.length){
-   lsSet('cmw-printer-receipt',connectedPrinters[0].id);
-  }
-  renderPrinterSelectors();
-  updateSilentUsbStatus();
-  if(showToast)toast(connectedPrinters.length?`Found ${connectedPrinters.length} connected printer${connectedPrinters.length>1?'s':''}`:'No paired printers yet — click Pair to choose one');
- }catch(e){
-  updateSilentUsbStatus();
- }
-}
-function renderPrinterSelectors(){
- const opts='<option value="">Browser print dialog (off)</option>'+connectedPrinters.map(x=>`<option value="${esc(x.id)}">${esc(x.label)}</option>`).join('');
- const rSel=$('selReceiptPrinter'),bSel=$('selBarcodePrinter');
- if(rSel){
-  rSel.innerHTML=opts;
-  const rv=lsGet('cmw-printer-receipt');
-  if(rv&&connectedPrinters.some(x=>x.id===rv))rSel.value=rv;
- }
- if(bSel){
-  bSel.innerHTML=opts;
-  const bv=lsGet('cmw-printer-barcode');
-  if(bv&&connectedPrinters.some(x=>x.id===bv))bSel.value=bv;
- }
-}
-async function pairPrinterFor(role){
- if(!('serial' in navigator))return toast('Web Serial is supported on Desktop Chrome/Edge.');
- try{
-  const port=await navigator.serial.requestPort();
-  try{if(!port.writable)await port.open({baudRate:9600})}catch(oe){if(oe.name!=='InvalidStateError')throw oe}
-  await refreshConnectedPrinters(false);
-  const hit=connectedPrinters.find(x=>x.port===port)||connectedPrinters[connectedPrinters.length-1];
-  if(hit){
-   lsSet(role==='barcode'?'cmw-printer-barcode':'cmw-printer-receipt',hit.id);
-   renderPrinterSelectors();
-   updateSilentUsbStatus();
-   toast((role==='barcode'?'Barcode':'Thermal receipt')+' printer saved: '+hit.label);
-  }
- }catch(e){
-  if(e.name!=='NotFoundError')toast('Printer notice: '+(e.message||e));
- }
-}
-function updateSilentUsbStatus(){
- const el=$('silentPrintStatus');
- if(!el)return;
- if(!('serial' in navigator)){
-  el.textContent='Standard browser print dialog active (use Desktop Chrome or Edge for USB one-tap silent printing).';
-  return;
- }
- const rPort=getSavedPrinterPort('receipt'),bPort=getSavedPrinterPort('barcode');
- const parts=[];
- parts.push(rPort?'<span style="color:var(--ok);font-weight:600">✓ Receipt: One-tap ready</span>':'Receipt: Browser dialog');
- parts.push(bPort?'<span style="color:var(--ok);font-weight:600">✓ Barcode: One-tap ready</span>':'Barcode: Browser dialog');
- el.innerHTML=parts.join(' &nbsp;·&nbsp; ');
-}
-/* TSPL2 command generator for silent one-tap barcode label printing (2-up rolls) */
-function tsplEsc(t){return String(t||'').replace(/[^ -~]/g,'').replace(/"/g,"'")}
-function tsplLabels(items,sizeKey){
- const [w,h]=SZ[sizeKey]||[50,25];
- const per=2,gap=LGAP,pageW=per*w+gap,dpm=8;
- const shop=tsplEsc((S.cfg.name||'CHOPPERS MENS WEAR').toUpperCase()).slice(0,18);
- const out=[`SIZE ${pageW} mm, ${h} mm`,`GAP 3 mm, 0 mm`,'DIRECTION 1','REFERENCE 0,0'];
- for(let i=0;i<items.length;i+=per){
-  out.push('CLS');
-  for(let col=0;col<per&&i+col<items.length;col++){
-   const p=items[i+col];
-   const x0=Math.round((col*(w+gap)+2)*dpm);
-   const yPrice=Math.round(1.6*dpm);
-   const yName=Math.round(5.6*dpm);
-   const yBc=Math.round(9.2*dpm);
-   const bcH=Math.max(48,Math.round((h-14.5)*dpm));
-   const priceStr='Rs.'+Math.round(p.price||0);
-   const nameStr=tsplEsc(p.name).slice(0,22);
-   const skuStr=tsplEsc(p.sku);
-   out.push(`TEXT ${x0},${yPrice},"2",0,1,1,"${priceStr}  ${shop}"`);
-   out.push(`TEXT ${x0},${yName},"1",0,1,1,"${nameStr}"`);
-   out.push(`BARCODE ${x0},${yBc},"128",${bcH},1,0,2,2,"${skuStr}"`);
-  }
-  out.push('PRINT 1,1');
- }
- return new TextEncoder().encode(out.join('\r\n')+'\r\n');
-}
 /* Chrome ignores "size: 80mm auto" and falls back to a Letter/A4 page, so the driver gets the wrong paper length and can error out or feed extra paper.
    Measure the bill and give the page its exact height instead. */
 function fitThermalPage(pa,p){
@@ -1748,7 +1589,9 @@ function fitThermalPage(pa,p){
  }catch(e){}
 }
 /* the bill title as an image drawn in the sign-in page font (Cormorant Garamond), so a PDF can show the same title as the printed bill */
+const _tImg={};
 async function thermalTitleImg(paper){
+ const _k=paper+'|'+(S.cfg.name||'');if(_tImg[_k])return _tImg[_k];
  try{
   const raw=String(S.cfg.name||'CHOPPERS MENS WEAR').trim(),mt=raw.match(/^(.*?)\s+(MEN'?S\s*WEAR)$/i),txt=(mt?mt[1]:raw).toUpperCase();
   try{await document.fonts.load('600 40px "Cormorant Garamond"')}catch(e){}
@@ -1762,7 +1605,7 @@ async function thermalTitleImg(paper){
   x.font=font;x.fillStyle='#000';x.strokeStyle='#000';x.lineWidth=0.12*mmPt*K;x.textBaseline='alphabetic';
   let cx=px*0.1;[...txt].forEach((ch,i)=>{x.strokeText(ch,cx,px*0.82);x.fillText(ch,cx,px*0.82);cx+=ws[i]+ls});
   const d=c.toDataURL('image/jpeg',0.95);
-  return{b64:d.split(',')[1],w:c.width,h:c.height,wpt:c.width/K,hpt:c.height/K};
+  return(_tImg[_k]={b64:d.split(',')[1],w:c.width,h:c.height,wpt:c.width/K,hpt:c.height/K});
  }catch(e){return null}
 }
 function reprintLastBill(){
@@ -1775,11 +1618,6 @@ async function printInvoice(b){
  if($('reprintBtn'))$('reprintBtn').style.display='';
  const pa=$('printArea');
  if(pa){pa.innerHTML=thermalBody(b);fitThermalPage(pa,S.cfg.paper==58?58:80)}
- const rPort=getSavedPrinterPort('receipt');
- if(rPort){
-  const ok=await writeBytesToPort(rPort,escpos(b));
-  if(ok){toast('Receipt printed silently ⚡');return}
- }
  /* phones/tablets: the in-page print() is ignored by some mobile browsers (e.g. Chrome on iPhone), so open the bill on its own page
     with a Print button; the browser menu > Share/Print also works from there */
  if(!('serial' in navigator)&&window.matchMedia&&matchMedia('(pointer:coarse)').matches){
@@ -1812,14 +1650,6 @@ async function printInvoice(b){
  }
  try{window.print()}catch(e){toast('Print error: '+(e.message||e))}
 }
-async function printSilentLabels(items,sizeKey){
- const bPort=getSavedPrinterPort('barcode');
- if(!bPort||sizeKey==='a4')return false;
- const ok=await writeBytesToPort(bPort,tsplLabels(items,sizeKey));
- if(ok)toast(`Printed ${items.length} barcode label${items.length>1?'s':''} silently ⚡`);
- return ok;
-}
-refreshConnectedPrinters(false);
 function downloadInvoice(b){saveFile(b.inv+'.html','<!DOCTYPE html><html><head><meta charset="utf-8"><title>'+b.inv+'</title><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;700&display=swap" rel="stylesheet"></head><body style="margin:0">'+thermalBody(b)+'<script>onload=function(){setTimeout(function(){print()},400)}<\/script></body></html>')}
 /* new customer: ask for the mobile number and name */
 function openNewCustomer(phone0,name0){
@@ -1904,20 +1734,6 @@ function billLines(m){
  m.join.forEach((t,i)=>wrapText(t,w).forEach(x=>add(textCenter(x,w))));
  add(textCenter('Thank you! Visit again.',w));
  return L}
-function escpos(b){
- const m=billModel(b),e=new TextEncoder(),bytes=[];const add=a=>bytes.push(...a);
- const hw=m.w/2,nl=[];
- m.name.split(/\s+/).filter(Boolean).forEach(x=>{if(nl.length&&(nl[nl.length-1]+' '+x).length<=hw)nl[nl.length-1]+=' '+x;else nl.push(x)});
- add([0x1b,0x40,0x1b,0x61,1]);
- add([0x1b,0x45,1,0x1d,0x21,0x11]);nl.forEach(x=>add(e.encode(x+'\n')));add([0x1d,0x21,0,0x1b,0x45,0]);
- m.addr.forEach(t=>wrapText(t,m.w).forEach(x=>add(e.encode(x+'\n'))));
- add([0x1b,0x61,0]);
- billLines(m).forEach(([t,bold])=>{add([0x1b,0x45,bold?1:0]);add(e.encode(t+'\n'))});
- add([0x1b,0x45,0]);
- const u=e.encode(WA_URL),k=u.length+3;
- add([0x1b,0x61,1,0x1d,0x28,0x6b,4,0,49,65,50,0,0x1d,0x28,0x6b,3,0,49,67,m.paper==58?5:6,0x1d,0x28,0x6b,3,0,49,69,49,0x1d,0x28,0x6b,k&255,k>>8,49,80,48]);
- add(u);add([0x1d,0x28,0x6b,3,0,49,81,48,0x0a,0x1b,0x61,0]);
- add([0x1b,0x64,4,0x1d,0x56,0x42,0]);return new Uint8Array(bytes)}
 /* printed thermal bill: the modern layout. The shop name leads in bold, a small TAX INVOICE line, labelled details,
    item names with amounts on the right, a clear total, the loyalty points in a black band, and the QR beside its invitation. */
 function thermalBody(b,noPage){
@@ -2241,23 +2057,7 @@ function fillSet(){
  $('sCash').value=S.cashier||'';
  if($('sBeep'))$('sBeep').checked=S.cfg.beep!==false;
  updatePermanenceDisplay();
- refreshConnectedPrinters(false);
  }
-if($('btnSilentUsb'))$('btnSilentUsb').onclick=()=>pairPrinterFor('receipt');
-if($('btnPairBarcode'))$('btnPairBarcode').onclick=()=>pairPrinterFor('barcode');
-if($('btnRefreshPrinters'))$('btnRefreshPrinters').onclick=()=>refreshConnectedPrinters(true);
-if($('selReceiptPrinter'))$('selReceiptPrinter').onchange=function(){lsSet('cmw-printer-receipt',this.value);updateSilentUsbStatus();toast(this.value?'Thermal receipt printer saved':'Receipt set to browser print dialog')};
-if($('selBarcodePrinter'))$('selBarcodePrinter').onchange=function(){lsSet('cmw-printer-barcode',this.value);updateSilentUsbStatus();toast(this.value?'Barcode label printer saved':'Barcode set to browser print dialog')};
-if($('btnTestReceipt'))$('btnTestReceipt').onclick=async()=>{
- const p=getSavedPrinterPort('receipt');if(!p)return toast('Pair or select a thermal receipt printer first');
- const ok=await writeBytesToPort(p,new TextEncoder().encode('\x1b@\x1ba\x01CHOPPERS MENS WEAR\nReceipt Printer Test OK\n\n\n\x1dVB\x00'));
- toast(ok?'Test receipt printed ✓':'Could not print to receipt printer');
-};
-if($('btnTestBarcode'))$('btnTestBarcode').onclick=async()=>{
- const p=getSavedPrinterPort('barcode');if(!p)return toast('Pair or select a barcode label printer first');
- const ok=await writeBytesToPort(p,tsplLabels([{name:'Test Shirt',sku:'TEST1234',price:999}],$('lSize')&&$('lSize').value!=='a4'?$('lSize').value:'50x25'));
- toast(ok?'Test barcode label printed ✓':'Could not print to barcode printer');
-};
 $('sSave').onclick=async()=>{
  const d={};for(const k in sm)d[sm[k]]=$(k).value.trim();d.paper=+d.paper||80;S.cashier=$('sCash').value.trim();lsSet('cmw-cashier',S.cashier);
  if($('sBeep'))S.cfg.beep=$('sBeep').checked;
@@ -2563,13 +2363,6 @@ const doLabels=dl=>{
  if(dl)return dlDoc();
  $('printArea').innerHTML=body;
  const resetLabs=()=>{S.lab.q={};rLab(true)};
- if(!a4&&getSavedPrinterPort('barcode')){
-  printSilentLabels(items,k).then(ok=>{
-   if(ok){resetLabs();return}
-   try{window.print();resetLabs()}catch(e){toast('Print error: '+(e.message||e))}
-  });
-  return;
- }
  try{
   window.print();
   resetLabs();
