@@ -1552,14 +1552,14 @@ async function submit(printIt){
 function restoreBill(s){S.cart=s.cart;S.editBill=s.editBill;$('bd').value=s.bd;$('bdT').value=s.bdT;$('pRedeem').value=s.pr;$('exAmt').value=s.ex;$('paid').value=s.paid;setPay(s.pay);setCust(s.cPhone,s.cName);refreshInvNo();rCart()}
 async function submitGhost(){
  const c=calc();if(!c.ls.length)return toast('Bill is empty');
- if(!confirm('Print WITHOUT saving? This sale will NOT be recorded in the Sheet.'))return;
  const _pm=resolvedPayMode(c.grand);if(!_pm.ok)return toast(_pm.err);const mode=_pm.mode,phone=$('cPhone').value.replace(/\D/g,''),name=$('cName').value.trim();
  const paid=paidOf(mode,$('paid')?$('paid').value:0,c.grand);
  const due=c.grand-paid;
- const items=c.ls.map(l=>({sku:l.p.sku,name:l.p.name,size:l.p.size||'',qty:l.qty,price:l.p.price,disc:l.disc||0,amt:r2(l.fin),gst:l.p.tax||0}));
- const localBill={id:'',inv:'',no:0,ts:Date.now(),cashier:S.cashier||'',cust:name,phone,mode,paid,due,sub:r2(c.sub),disc:r2(c.d),redeem:c.rd,exchange:r2(c.ex),tax:r2(c.tax),ro:r2(c.ro),total:c.grand,items,earned:0,ghost:true};
+ const items=c.ls.map(l=>({sku:l.p.sku,name:l.p.name,size:l.p.size||'',qty:l.qty,price:l.p.price,disc:l.disc||0,amt:r2(l.fin),gst:0}));
+ const localBill={id:'',inv:'',no:0,ts:Date.now(),cashier:S.cashier||'',cust:name,phone,mode,paid,due,sub:r2(c.sub),disc:r2(c.d),redeem:c.rd,exchange:r2(c.ex),tax:0,ro:r2(c.ro),total:c.grand,items,earned:0,ghost:true};
  printInvoice(localBill);
- toast('Printed only. Not saved. Press Save to record this sale.');
+ clearForm();
+ toast('Printing…');
 }
 let _goHoldT=null,_goHoldFired=false;
 if($('go')){
