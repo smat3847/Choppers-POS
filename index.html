@@ -2546,7 +2546,7 @@ function pdfWrapPx(text,maxWidth,size,font,tc){
  if(cur)lines.push(cur);
  return lines.length?lines:[''];
 }
-function buildInvoicePdfBase64(b,thermal){
+function buildInvoicePdfBase64(b,thermal,titleImg){
  var m=billModel(b);
  // 80mm thermal receipt proportions in PDF points (226.8pt = 80mm, scaled neatly to 260pt width for crisp mobile reading)
  /* thermal=true: exact 80mm (or 58mm) wide page with tight margins, for printing from a phone; otherwise the wider WhatsApp layout */
@@ -2579,7 +2579,7 @@ function buildInvoicePdfBase64(b,thermal){
 
  // 1. Brand header (custom CHOPPERS logo centered above MENS WEAR)
  y=0;
- var timg=thermal&&typeof thermal==='object'?thermal.title:null;
+ var timg=titleImg||(thermal&&typeof thermal==='object'?thermal.title:null);
  var img=timg||(!thermal&&typeof SHOP_LOGO_B64==='string'&&SHOP_LOGO_B64.length>100?{b64:SHOP_LOGO_B64,w:SHOP_LOGO_W,h:SHOP_LOGO_H}:null);
  var hasLogo=!!img;
  var logoW=timg?Math.min(timg.wpt,CW-4):148,logoH=hasLogo?(timg?(timg.hpt*(logoW/timg.wpt)):logoW*SHOP_LOGO_H/SHOP_LOGO_W):0;
@@ -2590,7 +2590,7 @@ function buildInvoicePdfBase64(b,thermal){
   if(thermal){var tsz=m.paper==58?17:24;txtC(y-tsz*0.78,tsz,'F2',bTitle,m.paper==58?2:3);y-=tsz*0.78+14}else{txtC(y,20,'F2',bTitle,2.4);y-=16}
  }
  if(bSub){txtC(y,S_SUB,'F1',bSub,thermal?S_SUB*0.35:3.4);y-=thermal?11:16}else{y-=4}
- (thermal&&m.addr.length>2?[m.addr[0],m.addr.slice(1).join('  ·  ')]:m.addr).forEach(function(line){
+ (m.addr.length>2?[m.addr[0],m.addr.slice(1).join('  ·  ')]:m.addr).forEach(function(line){
   pdfWrapPx(line,CW-8,S_ADDR,'F1').forEach(function(wl){txtC(y,S_ADDR,'F1',wl);y-=thermal?S_ADDR*1.25:11.5});
  });
  y-=thermal?3:5;
@@ -2678,7 +2678,7 @@ function buildInvoicePdfBase64(b,thermal){
   pdfWrapPx(m.note,CW-6,S_SM2,'F1').forEach(function(wl){txtC(y,S_SM2,'F1',wl);y-=thermal?S_SM2*1.25:11});
   y-=6;
  }
- if(!thermal){txtC(y,8.5,'F1','Thank you for shopping with us');}
+ if(!thermal&&!m.note){txtC(y,8.5,'F1','Thank you for shopping with us');}
  y-=thermal?0:6;
 
  // Fit page height cleanly around content
@@ -2780,7 +2780,8 @@ async function ensureSessionReady(c,silent){
 async function sendInvoicePdfViaOpenWA(n,bill,opts){
  var c=apiCfg();
  if(!c.base||!c.sessionId||!c.apiKey)throw new Error('OpenWA URL, Session ID, and API Key are required');
- var pdfBase64=buildInvoicePdfBase64(bill);
+ var ti=await thermalTitleImg(S.cfg.paper==58?58:80);
+ var pdfBase64=buildInvoicePdfBase64(bill,false,ti);
  var safeInv=String((bill&&bill.inv)||'Invoice').replace(/[^\w-]/g,'_');
  var payload={
   chatId:n+'@c.us',
