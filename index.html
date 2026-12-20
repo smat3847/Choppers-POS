@@ -220,6 +220,9 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(#invNo
 <nav id="nav" aria-label="Main sections"></nav>
 <main id="main-area" tabindex="-1">
 <section class="pg on" id="p-bill">
+<div id="dtHdr" style="position:relative;display:flex;align-items:center;gap:10px;margin:2px 0 4px"><div style="flex:1;height:1px;background:var(--bd)"></div><button type="button" id="dtBtn" aria-label="Bill date and time. Tap to change the date" style="background:none;border:0;color:var(--tx);font:600 15px var(--serif);letter-spacing:.16em;padding:8px 2px;cursor:pointer;white-space:nowrap"><span id="dtTxt"></span></button><div style="flex:1;height:1px;background:var(--bd)"></div><input type="date" id="billDate" aria-label="Bill date" style="position:absolute;left:12%;width:76%;top:0;height:100%;opacity:0;cursor:pointer;z-index:1"></div>
+<div id="dtNote" class="mu" style="display:none;text-align:center;font-size:11px;letter-spacing:.08em;margin:-2px 0 6px"></div>
+<div class="seg" id="typeSeg" role="group" aria-label="Bill type" style="margin:6px 0 10px"><button type="button" class="on" data-v="Sale">Sale</button><button type="button" data-v="Exchange">Exchange</button><button type="button" data-v="Return">Return</button></div>
 <div class="card" id="invBar"><div class="invrow"><div><label id="invLabel">Invoice (new bill)</label><input id="invNo" aria-label="Invoice number. Type number and press Enter to search" value="S83527" autocomplete="off" spellcheck="false"></div><div style="display:flex;gap:8px;flex:none"><button class="btn g" id="reprintBtn" type="button" style="display:none" title="Reprint last bill (F8)">Reprint</button><button class="btn g" id="fNew" data-label="New bill">New bill</button></div></div></div>
 <div id="invView" style="display:none"></div>
 <div class="grid two" id="billGrid">
@@ -777,21 +780,21 @@ const mapProdRows=rows=>rows.map((r,i)=>indexProd({row:i+2,sku:String(r[0]||'').
 const mapCustRows=rows=>rows.map((r,i)=>{const ph=digitsOf(r[0]);const name=String(r[1]||'');return{id:ph,row:i+2,phone:ph,name,visits:numV(r[2]),spent:numV(r[3]),balance:numV(r[4]),last:numV(r[5]),points:numV(r[6]),_nameL:name.toLowerCase()}}).filter(c=>c.phone);
 async function readProducts(){return mapProdRows(await getV('Products!A2:G'))}
 async function readCustomers(){return mapCustRows(await getV('Customers!A2:G'))}
-function billFromRow(r){let items=[];try{items=JSON.parse(r[15]||'[]')}catch(e){}const inv=String(r[0]||'');return{id:inv,inv,no:numV(r[1]),ts:numV(r[3]),cashier:String(r[4]||''),cust:String(r[5]||''),phone:digitsOf(r[6]),mode:String(r[7]||''),sub:numV(r[8]),disc:numV(r[9]),tax:numV(r[10]),ro:numV(r[11]),total:numV(r[12]),paid:numV(r[13]),due:numV(r[14]),items,redeem:numV(r[16]),earned:numV(r[17]),exchange:numV(r[18]),deleted:String(r[19]||'').trim()!=='',ptsBal:(r[20]===''||r[20]==null)?undefined:numV(r[20])}}
+function billFromRow(r){let items=[];try{items=JSON.parse(r[15]||'[]')}catch(e){}const inv=String(r[0]||'');return{id:inv,inv,no:numV(r[1]),ts:numV(r[3]),cashier:String(r[4]||''),cust:String(r[5]||''),phone:digitsOf(r[6]),mode:String(r[7]||''),sub:numV(r[8]),disc:numV(r[9]),tax:numV(r[10]),ro:numV(r[11]),total:numV(r[12]),paid:numV(r[13]),due:numV(r[14]),items,redeem:numV(r[16]),earned:numV(r[17]),exchange:numV(r[18]),deleted:String(r[19]||'').trim()!=='',ptsBal:(r[20]===''||r[20]==null)?undefined:numV(r[20]),type:String(r[21]||'').trim()||'Sale'}}
 async function billWindow(){
  const len=(await getV('Bills!A:A')).length;
  if(len<2)return{rows:[]};
  const start=Math.max(2,len-BILLS_WINDOW+1);
- return{rows:await getV(`Bills!A${start}:U${len}`)}}
+ return{rows:await getV(`Bills!A${start}:V${len}`)}}
 function nextNoOf(rows){let max=0;rows.forEach(r=>{const n=numV(r[1]);if(n>max)max=n});return Math.max(INV_START,max+1)}
 async function findBillN(n,inv){
  const mem=S.bills.find(b=>b.inv===inv);if(mem)return mem;
  const colA=await getV('Bills!A:A');
  const idx=(n<colA.length&&String((colA[n]||[])[0]||'')===inv)?n:colA.findIndex(r=>String((r||[])[0]||'')===inv);
  if(idx<0)return null;
- const row=(await getV(`Bills!A${idx+1}:U${idx+1}`))[0]||[];
+ const row=(await getV(`Bills!A${idx+1}:V${idx+1}`))[0]||[];
  return billFromRow(row)}
-let HDR_DONE=lsGet('cmw-hdr2')==='1',RH_READY=lsGet('cmw-rh-ready')==='1';
+let HDR_DONE=lsGet('cmw-hdr3')==='1',RH_READY=lsGet('cmw-rh-ready')==='1';
 const RH_HEAD=['Date','Timestamp','Phone','Customer','Points Redeemed','Amount (₹)','Invoice','Type','Balance After'];
 async function ensureRedeemSheet(){
  if(RH_READY)return;
@@ -803,15 +806,16 @@ async function ensureRedeemSheet(){
  RH_READY=true;lsSet('cmw-rh-ready','1')}
 async function ensurePointsHeader(){
  if(HDR_DONE)return;
- const [h,b,e,u]=await batchGetV(['Customers!G1:G1','Bills!Q1:R1','Bills!S1:S1','Bills!U1:U1']);
+ const [h,b,e,u]=await batchGetV(['Customers!G1:G1','Bills!Q1:R1','Bills!S1:S1','Bills!U1:V1']);
  const data=[];
  if(!(h[0]&&String(h[0][0]||'').trim()))data.push({range:'Customers!G1',majorDimension:'ROWS',values:[['Points']]});
  if(!(b[0]&&String(b[0][0]||'').trim()))data.push({range:'Bills!Q1',majorDimension:'ROWS',values:[['Points Redeemed','Points Earned']]});
  if(!(e[0]&&String(e[0][0]||'').trim()))data.push({range:'Bills!S1',majorDimension:'ROWS',values:[['Exchange Amount']]});
  if(!(u[0]&&String(u[0][0]||'').trim()))data.push({range:'Bills!U1',majorDimension:'ROWS',values:[['Points Balance']]});
+ if(!(u[0]&&String(u[0][1]||'').trim()))data.push({range:'Bills!V1',majorDimension:'ROWS',values:[['Bill Type']]});
  if(data.length)await batchPutV(data);
  await ensureRedeemSheet();
- HDR_DONE=true;lsSet('cmw-hdr2','1');
+ HDR_DONE=true;lsSet('cmw-hdr3','1');
 }
 /* Redeem history: one row per redemption (or restore) in the RedeemHistory tab. If the sheet cannot be reached the rows wait on this device and are sent later. */
 async function logRedeem(rows){
@@ -837,7 +841,7 @@ async function getData(){
  const cachedBlen=+lsGet('cmw-blen')||0;
  const reqRanges=['Settings!A2:B','Products!A2:G','Customers!A2:G','Bills!A:A'];
  const canPredict=cachedBlen>=2;
- if(canPredict)reqRanges.push(`Bills!A${Math.max(2,cachedBlen-BILLS_WINDOW+1)}:U${cachedBlen+40}`);
+ if(canPredict)reqRanges.push(`Bills!A${Math.max(2,cachedBlen-BILLS_WINDOW+1)}:V${cachedBlen+40}`);
  const res=await batchGetV(reqRanges);
  const settings=res[0]||[],pRows=res[1]||[],cRows=res[2]||[],colA=res[3]||[];
  const products=mapProdRows(pRows);
@@ -854,7 +858,7 @@ async function getData(){
   const count=len-start+1;
   rows=(res[4]||[]).slice(off,off+count);
  }else if(len>=2){
-  rows=await getV(`Bills!A${start}:U${len}`);
+  rows=await getV(`Bills!A${start}:V${len}`);
  }
  return{
   products,
@@ -884,8 +888,8 @@ function totalsOf(priced,rd,ex){
  return{tax,total,grand,ro:grand-total}}
 const itemsOf=priced=>priced.lines.map(l=>({sku:l.p.sku,name:l.p.name,size:l.p.size,qty:l.qty,price:l.p.price,disc:l.disc,amt:r2(l.fin),gst:l.p.tax||0}));
 function billRow(o){return[o.inv,o.no,o.date,o.ts,o.cashier,o.name,o.phone?"'"+o.phone:'',o.mode,r2(o.priced.sub),r2(o.priced.d0),r2(o.t.tax),r2(o.t.ro),o.t.grand,r2(o.paid),r2(o.due),JSON.stringify(o.items),o.want,o.earned,r2(o.exch||0)]}
-function billRowFull(o){return billRow(o).concat([o.deleted||'',o.ptsBal==null?'':o.ptsBal])}
-function billObj(o){return{ptsBal:o.ptsBal,id:o.inv,inv:o.inv,no:o.no,ts:o.ts,cashier:o.cashier,cust:o.name,phone:o.phone,mode:o.mode,paid:o.paid,due:o.due,sub:r2(o.priced.sub),disc:r2(o.priced.d0),redeem:o.want,exchange:r2(o.exch||0),tax:r2(o.t.tax),ro:r2(o.t.ro),total:o.t.grand,items:o.items,earned:o.earned}}
+function billRowFull(o){return billRow(o).concat([o.deleted||'',o.ptsBal==null?'':o.ptsBal,o.type||'Sale'])}
+function billObj(o){return{type:o.type||'Sale',ptsBal:o.ptsBal,id:o.inv,inv:o.inv,no:o.no,ts:o.ts,cashier:o.cashier,cust:o.name,phone:o.phone,mode:o.mode,paid:o.paid,due:o.due,sub:r2(o.priced.sub),disc:r2(o.priced.d0),redeem:o.want,exchange:r2(o.exch||0),tax:r2(o.t.tax),ro:r2(o.t.ro),total:o.t.grand,items:o.items,earned:o.earned}}
 const custPut=(row,c)=>({range:`Customers!A${row}:G${row}`,majorDimension:'ROWS',values:[["'"+c.phone,c.name,c.visits,c.spent,c.balance,c.last,c.points]]});
 const writeCust=(row,c)=>putV(`Customers!A${row}:G${row}`,[["'"+c.phone,c.name,c.visits,c.spent,c.balance,c.last,c.points]]);
 async function findBillRow(inv){
@@ -895,7 +899,7 @@ async function findBillRow(inv){
  const idx=(n<colA.length&&String((colA[n]||[])[0]||'')===inv)?n:colA.findIndex(r=>String((r||[])[0]||'')===inv);
  if(idx<0)return null;
  const row=idx+1;
- return{row,values:(await getV(`Bills!A${row}:U${row}`))[0]||[]}}
+ return{row,values:(await getV(`Bills!A${row}:V${row}`))[0]||[]}}
 function addCustomer(phone,name){return serial(async()=>{
  const p=digitsOf(phone);const n=String(name||'').trim();
  if(p.length!==10)throw new Error('Mobile number must be 10 digits');
@@ -944,10 +948,11 @@ function saveBill(b){return serial(async()=>{
  const earned=phone?Math.floor(t.grand/10):0;
  const items=itemsOf(priced);
  const ptsBal=phone?((cust?cust.points:0)-want+earned):undefined;
+ const btype=['Sale','Exchange','Return'].includes(b.type)?b.type:'Sale';
  if(b.retry){
   /* a previous attempt may already have written this bill: look for it before writing again */
   const len=ab.length;
-  const recent=len>=2?await getV(`Bills!A${Math.max(2,len-59)}:U${len}`):[];
+  const recent=len>=2?await getV(`Bills!A${Math.max(2,len-59)}:V${len}`):[];
   const hit=recent.map(billFromRow).find(x=>x.ts===ts&&x.phone===phone);
   if(hit){
    if(hit.redeem>0&&phone){try{await ensureRedeemSheet();const exl=await getV('RedeemHistory!G:G');if(!exl.some(r=>String((r||[])[0]||'')===hit.inv))await logRedeem([{ts,phone,name:name||(cust&&cust.name)||'',pts:hit.redeem,inv:hit.inv,type:'Bill',bal:hit.ptsBal}])}catch(e){}}
@@ -965,14 +970,14 @@ function saveBill(b){return serial(async()=>{
  const wantNo=Math.round(+b.no)||0;
  const no=(wantNo>=INV_START&&!ab.some(r=>numV((r||[])[1])===wantNo))?wantNo:nextNo;
  const inv=INV_PREFIX+no;
- await addV('Bills!A1',[billRowFull({inv,no,date:fmtDate(ts),ts,cashier,name,phone,mode,priced,t,paid,due,items,want,earned,exch:ex,ptsBal})]);
+ await addV('Bills!A1',[billRowFull({inv,no,date:fmtDate(ts),ts,cashier,name,phone,mode,priced,t,paid,due,items,want,earned,exch:ex,ptsBal,type:btype})]);
  let customer=null;
  if(phone){
   if(cust&&cust.row){customer={id:phone,row:cust.row,phone,name:name||cust.name,visits:cust.visits+1,spent:cust.spent+t.grand,balance:cust.balance+due,last:ts,points:cust.points-want+earned};await writeCust(cust.row,customer)}
   else{const newRow=(custs.reduce((m,x)=>Math.max(m,x.row||1),1))+1;customer={id:phone,row:newRow,phone,name,visits:1,spent:t.grand,balance:due,last:ts,points:earned};await addV('Customers!A1',[["'"+phone,name,1,t.grand,due,ts,earned]])}
  }
  if(want>0&&customer)await logRedeem([{ts,phone,name:customer.name||name,pts:want,inv,type:'Bill',bal:customer.points}]);
- return{pointsEarned:earned,bill:billObj({inv,no,ts,cashier,name,phone,mode,paid,due,priced,t,items,want,earned,exch:ex,ptsBal}),customer,customers:customer?[customer]:[]};
+ return{pointsEarned:earned,bill:billObj({inv,no,ts,cashier,name,phone,mode,paid,due,priced,t,items,want,earned,exch:ex,ptsBal,type:btype}),customer,customers:customer?[customer]:[]};
 })}
 function updateBill(inv,b){return serial(async()=>{
  const found=await findBillRow(String(inv));
@@ -995,9 +1000,10 @@ function updateBill(inv,b){return serial(async()=>{
  const paid=paidOf(mode,b.paidIn,t.grand);const due=t.grand-paid;
  const name=String(b.cust||'').trim();const earned=phone?Math.floor(t.grand/10):0;const items=itemsOf(priced);
  const custPts=phone?(same?oldAfter-want+earned:(newCust?newCust.points-want+earned:earned)):undefined;
+ const btype=['Sale','Exchange','Return'].includes(b.type)?b.type:'Sale';
  const prevBal=found.values[20];
  const ptsBal=(same&&prevBal!==undefined&&prevBal!=='')?numV(prevBal)+old.redeem-old.earned-want+earned:custPts;
- const data=[{range:`Bills!A${found.row}:U${found.row}`,majorDimension:'ROWS',values:[billRowFull({inv:old.inv,no:old.no,date:found.values[2],ts:old.ts,cashier:old.cashier,name,phone,mode,priced,t,paid,due,items,want,earned,exch:ex,deleted:found.values[19]||'',ptsBal})]}];
+ const data=[{range:`Bills!A${found.row}:V${found.row}`,majorDimension:'ROWS',values:[billRowFull({inv:old.inv,no:old.no,date:found.values[2],ts:old.ts,cashier:old.cashier,name,phone,mode,priced,t,paid,due,items,want,earned,exch:ex,deleted:found.values[19]||'',ptsBal,type:btype})]}];
  const customers=[];
  if(oldCust&&!same){const oc={id:oldCust.phone,phone:oldCust.phone,name:oldCust.name,visits:Math.max(0,oldCust.visits-1),spent:oldCust.spent-old.total,balance:oldCust.balance-old.due,last:oldCust.last,points:oldAfter};data.push(custPut(oldCust.row,oc));customers.push(oc)}
  let customer=null,addNew=null;
@@ -1014,7 +1020,7 @@ function updateBill(inv,b){return serial(async()=>{
   else{if(old.phone&&old.redeem>0)rl.push({ts:now,phone:old.phone,name:oldCust?oldCust.name:'',pts:-old.redeem,inv:old.inv,type:'Bill edited',bal:oldAfter});
    if(phone&&want>0)rl.push({ts:now,phone,name:nm,pts:want,inv:old.inv,type:'Bill edited',bal:customer?customer.points:''})}
   await logRedeem(rl)}
- return{pointsEarned:earned,bill:billObj({inv:old.inv,no:old.no,ts:old.ts,cashier:old.cashier,name,phone,mode,paid,due,priced,t,items,want,earned,exch:ex,ptsBal}),customer,customers};
+ return{pointsEarned:earned,bill:billObj({inv:old.inv,no:old.no,ts:old.ts,cashier:old.cashier,name,phone,mode,paid,due,priced,t,items,want,earned,exch:ex,ptsBal,type:btype}),customer,customers};
 })}
 async function searchBills(opts){
  const q=String((opts&&opts.q)||'').trim();const from=+((opts&&opts.from)||0)||0;const to=+((opts&&opts.to)||0)||0;
@@ -1038,7 +1044,7 @@ async function searchBills(opts){
  let end=colA.length;
  while(end>=2){
   const ranges=[];let e=end;
-  for(let k=0;k<3&&e>=2;k++){const st=Math.max(2,e-399);ranges.push(`Bills!A${st}:U${e}`);e=st-1}
+  for(let k=0;k<3&&e>=2;k++){const st=Math.max(2,e-399);ranges.push(`Bills!A${st}:V${e}`);e=st-1}
   const blocks=await batchGetV(ranges);
   let inPeriod=false;
   blocks.forEach(rows=>rows.map(r=>billFromRow(r)).forEach(b=>{if(b.ts>=from)inPeriod=true;matchBill(b)}));
@@ -1529,7 +1535,27 @@ $('invNo').onfocus=()=>$('invNo').select();
 $('invNo').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();findInvoice()}};
 $('fNew').onclick=()=>askReset($('fNew'));
 $('clr').onclick=()=>askReset($('clr'));
+
+/* ---- bill date / time header + bill type ---- */
+S.billDate='';S.billType='Sale';
+const DT_D=['SUN','MON','TUE','WED','THU','FRI','SAT'],DT_M=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+function billTs(){const v=S.billDate;const n=new Date();if(!v)return n.getTime();const a=v.split('-').map(Number);return new Date(a[0],a[1]-1,a[2],n.getHours(),n.getMinutes(),n.getSeconds()).getTime()}
+function paintDT(){
+ if(!$('dtTxt'))return;
+ const e=S.editBill,d=new Date(e?e.ts:billTs());
+ const tm=d.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',hour12:true}).toUpperCase();
+ $('dtTxt').textContent=`${DT_D[d.getDay()]} · ${String(d.getDate()).padStart(2,'0')} ${DT_M[d.getMonth()]} ${d.getFullYear()} · ${tm}`;
+ const bi=$('billDate');bi.max=today();bi.disabled=!!e;
+ bi.value=e?'':(S.billDate||today());
+ const back=!e&&S.billDate&&S.billDate!==today(),n=$('dtNote');
+ n.style.display=(back||e)?'block':'none';n.textContent=e?'DATE OF THE ORIGINAL BILL':'BACK-DATED BILL · TAP THE DATE TO CHANGE'}
+function setType(v){S.billType=v||'Sale';[...$('typeSeg').children].forEach(b=>b.classList.toggle('on',b.dataset.v===S.billType))}
+$('billDate').onchange=()=>{const v=$('billDate').value;S.billDate=(!v||v===today())?'':v;paintDT()};
+$('billDate').onclick=()=>{try{$('billDate').showPicker()}catch(e){}};
+$('typeSeg').onclick=e=>{const b=e.target.closest('button[data-v]');if(b)setType(b.dataset.v)};
+setInterval(paintDT,15000);
 function refreshInvNo(){
+ paintDT();
  const e=S.editBill;
  const cur=e?e.inv:INV_PREFIX+(S.nextNo||INV_START);
  if($('invNo'))$('invNo').value=cur;
@@ -1547,7 +1573,7 @@ function setPay(v){
  $('pay').value=v;$('pay').onchange();[...$('paySeg').children].forEach(b=>b.classList.toggle('on',b.dataset.v===v));
 }
 function setBusy(on){busy=on;$('go').disabled=on;$('gs').disabled=on;$('go').classList.toggle('loading',on);$('gs').classList.toggle('loading',on)}
-function clearForm(){S.editBill=null;S.editMissing=[];S.cart=[];$('bd').value=0;$('bdT').value='%';$('pRedeem').value=0;$('exAmt').value=0;_cashCalcOpen=false;_lastCashTap=0;if($('cashGiven'))$('cashGiven').value='';if($('splitCash'))$('splitCash').value='';setPay('Cash');if($('paid'))$('paid').value=0;setCust('','');refreshInvNo();rCart()}
+function clearForm(){S.editBill=null;S.editMissing=[];S.cart=[];S.billDate='';setType('Sale');$('bd').value=0;$('bdT').value='%';$('pRedeem').value=0;$('exAmt').value=0;_cashCalcOpen=false;_lastCashTap=0;if($('cashGiven'))$('cashGiven').value='';if($('splitCash'))$('splitCash').value='';setPay('Cash');if($('paid'))$('paid').value=0;setCust('','');refreshInvNo();rCart()}
 /* Starts a fresh invoice: clears the items, customer, discount, points, exchange and payment, leaves edit mode,
    and shows the next invoice number. Numbers are never reused. */
 function resetInvoice(){
@@ -1587,17 +1613,17 @@ async function submit(printIt){
  if(exReq>c.ex)return toast('Exchange amount is more than the bill total');
  const edit=S.editBill;
  if(edit&&S.editMissing&&S.editMissing.length&&!confirm('These items are no longer in Products and will be REMOVED from invoice '+edit.inv+':\n'+S.editMissing.join(', ')+'\n\nContinue?'))return;
- const payload={cashier:S.cashier||'',cust:name,phone,mode,discVal:+$('bd').value||0,discType:$('bdT').value,paidIn:+$('paid').value||0,redeem:c.rd,exchange:c.ex,items:c.ls.map(l=>({sku:l.p.sku,qty:l.qty,disc:l.disc||0}))};
+ const payload={type:S.billType||'Sale',cashier:S.cashier||'',cust:name,phone,mode,discVal:+$('bd').value||0,discType:$('bdT').value,paidIn:+$('paid').value||0,redeem:c.rd,exchange:c.ex,items:c.ls.map(l=>({sku:l.p.sku,qty:l.qty,disc:l.disc||0}))};
 
  // Immediate local execution for 0ms checkout response time
  const no=edit?edit.no:(S.nextNo||INV_START);
  const inv=edit?edit.inv:(INV_PREFIX+no);
- const ts=Date.now();
+ const ts=edit?Date.now():billTs();
  const paid=paidOf(mode,$('paid')?$('paid').value:0,c.grand);
  const due=c.grand-paid;
  const earned=phone?Math.floor(c.grand/10):0;
  const items=c.ls.map(l=>({sku:l.p.sku,name:l.p.name,size:l.p.size||'',qty:l.qty,price:l.p.price,disc:l.disc||0,amt:r2(l.fin),gst:l.p.tax||0}));
- const localBill={id:inv,inv,no,ts,cashier:S.cashier||'',cust:name,phone,mode,paid,due,sub:r2(c.sub),disc:r2(c.d),redeem:c.rd,exchange:r2(c.ex),tax:r2(c.tax),ro:r2(c.ro),total:c.grand,items,earned};
+ const localBill={id:inv,inv,no,ts,type:S.billType||'Sale',cashier:S.cashier||'',cust:name,phone,mode,paid,due,sub:r2(c.sub),disc:r2(c.d),redeem:c.rd,exchange:r2(c.ex),tax:r2(c.tax),ro:r2(c.ro),total:c.grand,items,earned};
 
  let updatedCust=null;
  if(phone){
@@ -1679,7 +1705,7 @@ function loadBill(b){
  setCust(b.phone||'',b.cust||'');
  $('bdT').value='₹';$('bd').value=b.disc||0;
  $('pRedeem').value=b.redeem||0;$('exAmt').value=b.exchange||0;
- setPay(b.mode||'Cash');
+ setPay(b.mode||'Cash');setType(b.type||'Sale');
  $('paid').value=b.paid||0;
  refreshInvNo();rCart();
  window.scrollTo({top:0});
@@ -1801,6 +1827,7 @@ function billModel(b){
  const cu=b.phone?S.customers.find(x=>x.id===b.phone):null;
  const when=new Date(b.ts).toLocaleString('en-IN',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});
  const meta=ghost?[['Date',when]]:[['Invoice',b.inv],['Date',when]];
+ if(b.type&&b.type!=='Sale')meta.push(['Type',b.type]);
  if(b.cashier)meta.push(['Cashier',b.cashier]);
  if(b.cust)meta.push(['Customer',b.cust]);
  if(b.phone)meta.push(['Mobile',b.phone]);
