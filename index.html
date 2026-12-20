@@ -493,44 +493,90 @@ function saveSyncQueue(){
  idbSetMeta('cmw-queue',syncQueue);
  updateSyncBadge(syncQueue.length?'offline':'synced');
 }
-let isSyncing=false;
-const isTransientErr=e=>!e||e.code==='needs_auth'||e.code==='popup'||e.code==='gis'||e.code==='setup'||e instanceof TypeError||e.status===401||e.status===408||e.status===429||e.status>=500;
+let isSyncing=false,authBlocked=false,offlineBoot=false;
+const isTransientErr=e=>!e||e.code==='needs_auth'||e.code==='popup'||e.code==='gis'||e.code==='setup'||e instanceof TypeError||e.name==='AbortError'||e.status===401||e.status===408||e.status===429||e.status>=500;
+const isNetErr=e=>!navigator.onLine||!e||e instanceof TypeError||e.name==='AbortError'||e.code==='gis';
+/* background calls never open a sign-in popup: they fail quietly and are retried */
+const rpcBg=(fn,...a)=>getToken(false).then(()=>SERVER[fn](...a));
+function mergeCustomer(c){
+ if(!c)return;
+ const i=S.customers.findIndex(x=>x.id===c.id);
+ if(i>=0){if(c.existed)S.customers[i]=Object.assign({_nameL:(c.name||'').toLowerCase()},c);else S.customers[i].row=c.row}
+ else S.customers.push(Object.assign({_nameL:(c.name||'').toLowerCase()},c));
+ rebuildIndexes();saveCache()}
 async function drainSyncQueue(){
- if(isSyncing||!syncQueue.length)return;
+ if(isSyncing||!syncQueue.length||authBlocked)return;
  if(!navigator.onLine){updateSyncBadge('offline');return}
  isSyncing=true;updateSyncBadge('syncing');
+ let synced=0;
  try{
   while(syncQueue.length>0){
    const item=syncQueue[0];
    item.tries=(item.tries||0)+1;
    try{
     if(item.type==='saveBill'){
-     const res=await rpc('saveBill',Object.assign({},item.payload,{retry:item.tries>1}));
+     const res=await rpcBg('saveBill',Object.assign({},item.payload,{retry:item.tries>1}));
+     /* keep the running totals of customers who still have bills waiting; their last bill sets the final value */
+     const later=new Set(syncQueue.slice(1).map(q=>q.phone||(q.payload&&q.payload.phone)).filter(Boolean));
+     res.customers=(res.customers||[]).filter(cu=>!later.has(cu.id));
      applyResult(res,false,item.inv);
      if(res.bill&&res.bill.inv!==item.inv)toast('Invoice '+item.inv+' was saved as '+res.bill.inv+'. Reprint if needed.');
     }else if(item.type==='updateBill'){
-     const res=await rpc('updateBill',item.inv,item.payload);
+     const res=await rpcBg('updateBill',item.inv,item.payload);
      applyResult(res,true);
+    }else if(item.type==='addCustomer'){
+     mergeCustomer(await rpcBg('addCustomer',item.phone,item.name));
+    }else if(item.type==='redeemPoints'){
+     await rpcBg('redeemPoints',item.phone,item.pts,item.ts);
+    }else if(item.type==='receivePayment'){
+     await rpcBg('receivePayment',item.phone,item.amount);
     }
    }catch(e){
     if(isTransientErr(e))throw e;
-    /* permanent failure: park the bill so the rest of the queue can sync */
+    /* permanent failure: park the entry so the rest of the queue can sync */
     let f=[];try{f=JSON.parse(lsGet('cmw-failed')||'[]')}catch(_){}
     f.push({item,error:String(e.message||e),at:Date.now()});lsSet('cmw-failed',JSON.stringify(f));
-    toast('Bill '+item.inv+' could not sync and was set aside: '+(e.message||e));
+    toast((item.inv?'Bill '+item.inv:'Entry ('+item.type+')')+' could not sync and was set aside: '+(e.message||e));
+    if(item.type!=='saveBill'&&item.type!=='updateBill')load().catch(()=>{});
    }
-   syncQueue.shift();saveSyncQueue();
+   syncQueue.shift();saveSyncQueue();synced++;
   }
   updateSyncBadge('synced');
+  if(synced)toast(synced+' offline '+(synced>1?'entries':'entry')+' uploaded to Google Sheet');
+  flushRedeemLog().catch(()=>{});
  }catch(e){
   console.warn('Sync queue error:',e);
-  if(e.code==='needs_auth')showSignIn();
+  if(e&&(e.code==='needs_auth'||e.code==='popup')){authBlocked=true;showSignIn('Sign in to upload '+syncQueue.length+' pending entr'+(syncQueue.length===1?'y':'ies')+'.')}
   updateSyncBadge('offline');
  }finally{isSyncing=false}
 }
-window.addEventListener('online',()=>drainSyncQueue());
+window.addEventListener('online',()=>{goOnline().then(()=>drainSyncQueue())});
 window.addEventListener('offline',()=>updateSyncBadge('offline'));
 function enqueueSync(item){syncQueue.push(item);saveSyncQueue();drainSyncQueue()}
+/* internet came back (or the Google script never loaded while offline): sign in quietly, upload everything waiting, then refresh data */
+let goingOnline=false;
+async function goOnline(){
+ if(goingOnline||!navigator.onLine)return;goingOnline=true;
+ try{
+  if(!initTokenClient()){
+   if(!document.getElementById('gis-retry')){const sc=document.createElement('script');sc.id='gis-retry';sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.onload=()=>goOnline();sc.onerror=()=>sc.remove();document.head.appendChild(sc)}
+   return}
+  await getToken(false);
+  authBlocked=false;
+  await drainSyncQueue();
+  if(!syncQueue.length&&(offlineBoot||!(S.cart&&S.cart.length))){await load();lsSet('cmw-day',today())}
+  if(!syncQueue.length){offlineBoot=false;if($('st')&&/Offline/.test($('st').textContent))$('st').textContent=''}
+  flushRedeemLog().catch(()=>{});
+ }catch(e){
+  if(e&&(e.code==='needs_auth'||e.code==='popup')){if(syncQueue.length)authBlocked=true;showSignIn()}
+ }finally{goingOnline=false}
+}
+setInterval(()=>{
+ if(!navigator.onLine)return;
+ if(offlineBoot||!tokenClient)goOnline();
+ else if(syncQueue.length&&!isSyncing&&!authBlocked)drainSyncQueue();
+},5000);
+setTimeout(()=>updateSyncBadge(!navigator.onLine||syncQueue.length?'offline':'synced'),0);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const NF_IN=new Intl.NumberFormat('en-IN',{maximumFractionDigits:2});
@@ -705,8 +751,11 @@ async function callT(tool,input){
  else if(tool==='batch_update_values'){method='POST';url=base+'/values:batchUpdate';body={valueInputOption:'USER_ENTERED',data:input.data}}
  else if(tool==='append_values'){method='POST';url=base+'/values/'+enc(input.range)+':append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS';body={values:input.values}}
  else if(tool==='batch_clear_values'){method='POST';url=base+'/values:batchClear';body={ranges:input.ranges}}
+ else if(tool==='get_sheets'){method='GET';url=base+'?fields=sheets.properties.title'}
+ else if(tool==='add_sheet'){method='POST';url=base+':batchUpdate';body={requests:[{addSheet:{properties:{title:input.title}}}]}}
  else throw new Error('Unknown call '+tool);
- const r=await fetch(url,{method,headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+ const ac=new AbortController(),tmo=setTimeout(()=>ac.abort(),30000);let r;
+ try{r=await fetch(url,{method,headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,signal:ac.signal})}finally{clearTimeout(tmo)}
  const j=await r.json().catch(()=>({}));
  if(r.status===401){saveTok(null);throw Object.assign(new Error('needs_auth'),{code:'needs_auth'})}
  if(!r.ok)throw Object.assign(new Error((j.error&&j.error.message)||('Google error '+r.status)),{status:r.status});
@@ -728,37 +777,67 @@ const mapProdRows=rows=>rows.map((r,i)=>indexProd({row:i+2,sku:String(r[0]||'').
 const mapCustRows=rows=>rows.map((r,i)=>{const ph=digitsOf(r[0]);const name=String(r[1]||'');return{id:ph,row:i+2,phone:ph,name,visits:numV(r[2]),spent:numV(r[3]),balance:numV(r[4]),last:numV(r[5]),points:numV(r[6]),_nameL:name.toLowerCase()}}).filter(c=>c.phone);
 async function readProducts(){return mapProdRows(await getV('Products!A2:G'))}
 async function readCustomers(){return mapCustRows(await getV('Customers!A2:G'))}
-function billFromRow(r){let items=[];try{items=JSON.parse(r[15]||'[]')}catch(e){}const inv=String(r[0]||'');return{id:inv,inv,no:numV(r[1]),ts:numV(r[3]),cashier:String(r[4]||''),cust:String(r[5]||''),phone:digitsOf(r[6]),mode:String(r[7]||''),sub:numV(r[8]),disc:numV(r[9]),tax:numV(r[10]),ro:numV(r[11]),total:numV(r[12]),paid:numV(r[13]),due:numV(r[14]),items,redeem:numV(r[16]),earned:numV(r[17]),exchange:numV(r[18]),deleted:String(r[19]||'').trim()!==''}}
+function billFromRow(r){let items=[];try{items=JSON.parse(r[15]||'[]')}catch(e){}const inv=String(r[0]||'');return{id:inv,inv,no:numV(r[1]),ts:numV(r[3]),cashier:String(r[4]||''),cust:String(r[5]||''),phone:digitsOf(r[6]),mode:String(r[7]||''),sub:numV(r[8]),disc:numV(r[9]),tax:numV(r[10]),ro:numV(r[11]),total:numV(r[12]),paid:numV(r[13]),due:numV(r[14]),items,redeem:numV(r[16]),earned:numV(r[17]),exchange:numV(r[18]),deleted:String(r[19]||'').trim()!=='',ptsBal:(r[20]===''||r[20]==null)?undefined:numV(r[20])}}
 async function billWindow(){
  const len=(await getV('Bills!A:A')).length;
  if(len<2)return{rows:[]};
  const start=Math.max(2,len-BILLS_WINDOW+1);
- return{rows:await getV(`Bills!A${start}:T${len}`)}}
+ return{rows:await getV(`Bills!A${start}:U${len}`)}}
 function nextNoOf(rows){let max=0;rows.forEach(r=>{const n=numV(r[1]);if(n>max)max=n});return Math.max(INV_START,max+1)}
 async function findBillN(n,inv){
  const mem=S.bills.find(b=>b.inv===inv);if(mem)return mem;
  const colA=await getV('Bills!A:A');
  const idx=(n<colA.length&&String((colA[n]||[])[0]||'')===inv)?n:colA.findIndex(r=>String((r||[])[0]||'')===inv);
  if(idx<0)return null;
- const row=(await getV(`Bills!A${idx+1}:T${idx+1}`))[0]||[];
+ const row=(await getV(`Bills!A${idx+1}:U${idx+1}`))[0]||[];
  return billFromRow(row)}
-let HDR_DONE=lsGet('cmw-hdr')==='1';
+let HDR_DONE=lsGet('cmw-hdr2')==='1',RH_READY=lsGet('cmw-rh-ready')==='1';
+const RH_HEAD=['Date','Timestamp','Phone','Customer','Points Redeemed','Amount (₹)','Invoice','Type','Balance After'];
+async function ensureRedeemSheet(){
+ if(RH_READY)return;
+ const meta=await callT('get_sheets',{});
+ const has=(meta.sheets||[]).some(x=>x.properties&&x.properties.title==='RedeemHistory');
+ if(!has){try{await callT('add_sheet',{title:'RedeemHistory'})}catch(e){if(!/already exists/i.test(String(e.message)))throw e}}
+ const h=await getV('RedeemHistory!A1:A1');
+ if(!(h[0]&&String(h[0][0]||'').trim()))await putV('RedeemHistory!A1:I1',[RH_HEAD]);
+ RH_READY=true;lsSet('cmw-rh-ready','1')}
 async function ensurePointsHeader(){
  if(HDR_DONE)return;
- const [h,b,e]=await batchGetV(['Customers!G1:G1','Bills!Q1:R1','Bills!S1:S1']);
+ const [h,b,e,u]=await batchGetV(['Customers!G1:G1','Bills!Q1:R1','Bills!S1:S1','Bills!U1:U1']);
  const data=[];
  if(!(h[0]&&String(h[0][0]||'').trim()))data.push({range:'Customers!G1',majorDimension:'ROWS',values:[['Points']]});
  if(!(b[0]&&String(b[0][0]||'').trim()))data.push({range:'Bills!Q1',majorDimension:'ROWS',values:[['Points Redeemed','Points Earned']]});
  if(!(e[0]&&String(e[0][0]||'').trim()))data.push({range:'Bills!S1',majorDimension:'ROWS',values:[['Exchange Amount']]});
+ if(!(u[0]&&String(u[0][0]||'').trim()))data.push({range:'Bills!U1',majorDimension:'ROWS',values:[['Points Balance']]});
  if(data.length)await batchPutV(data);
- HDR_DONE=true;lsSet('cmw-hdr','1');
+ await ensureRedeemSheet();
+ HDR_DONE=true;lsSet('cmw-hdr2','1');
 }
+/* Redeem history: one row per redemption (or restore) in the RedeemHistory tab. If the sheet cannot be reached the rows wait on this device and are sent later. */
+async function logRedeem(rows){
+ if(!rows||!rows.length)return;
+ try{
+  await ensureRedeemSheet();
+  await addV('RedeemHistory!A1',rows.map(r=>[fmtDate(r.ts),r.ts,"'"+r.phone,r.name||'',r.pts,r.pts,r.inv||'—',r.type,r.bal==null||r.bal===''?'':r.bal]));
+ }catch(e){
+  if(isTransientErr(e)){let q=[];try{q=JSON.parse(lsGet('cmw-rl-pend')||'[]')}catch(_){}lsSet('cmw-rl-pend',JSON.stringify(q.concat(rows)))}
+  else console.warn('Redeem history not written:',e)
+ }}
+async function flushRedeemLog(){
+ if(!(TOK&&TOK.exp>Date.now()))return;
+ let q=[];try{q=JSON.parse(lsGet('cmw-rl-pend')||'[]')}catch(_){}
+ if(!q.length)return;
+ lsSet('cmw-rl-pend','[]');await logRedeem(q)}
+function getRedeemHistory(phone){return(async()=>{
+ const ph=digitsOf(phone);let rows=[];
+ try{rows=await getV('RedeemHistory!A2:I')}catch(e){if(isTransientErr(e))throw e;return[]}
+ return rows.filter(r=>digitsOf(r[2])===ph).map(r=>({ts:numV(r[1]),pts:numV(r[4]),inv:String(r[6]||'').replace(/^—$/,''),type:String(r[7]||''),bal:(r[8]===''||r[8]==null)?null:numV(r[8])})).sort((x,y)=>y.ts-x.ts)})()}
 async function getData(){
  ensurePointsHeader().catch(()=>{});
  const cachedBlen=+lsGet('cmw-blen')||0;
  const reqRanges=['Settings!A2:B','Products!A2:G','Customers!A2:G','Bills!A:A'];
  const canPredict=cachedBlen>=2;
- if(canPredict)reqRanges.push(`Bills!A${Math.max(2,cachedBlen-BILLS_WINDOW+1)}:T${cachedBlen+40}`);
+ if(canPredict)reqRanges.push(`Bills!A${Math.max(2,cachedBlen-BILLS_WINDOW+1)}:U${cachedBlen+40}`);
  const res=await batchGetV(reqRanges);
  const settings=res[0]||[],pRows=res[1]||[],cRows=res[2]||[],colA=res[3]||[];
  const products=mapProdRows(pRows);
@@ -775,7 +854,7 @@ async function getData(){
   const count=len-start+1;
   rows=(res[4]||[]).slice(off,off+count);
  }else if(len>=2){
-  rows=await getV(`Bills!A${start}:T${len}`);
+  rows=await getV(`Bills!A${start}:U${len}`);
  }
  return{
   products,
@@ -805,7 +884,8 @@ function totalsOf(priced,rd,ex){
  return{tax,total,grand,ro:grand-total}}
 const itemsOf=priced=>priced.lines.map(l=>({sku:l.p.sku,name:l.p.name,size:l.p.size,qty:l.qty,price:l.p.price,disc:l.disc,amt:r2(l.fin),gst:l.p.tax||0}));
 function billRow(o){return[o.inv,o.no,o.date,o.ts,o.cashier,o.name,o.phone?"'"+o.phone:'',o.mode,r2(o.priced.sub),r2(o.priced.d0),r2(o.t.tax),r2(o.t.ro),o.t.grand,r2(o.paid),r2(o.due),JSON.stringify(o.items),o.want,o.earned,r2(o.exch||0)]}
-function billObj(o){return{id:o.inv,inv:o.inv,no:o.no,ts:o.ts,cashier:o.cashier,cust:o.name,phone:o.phone,mode:o.mode,paid:o.paid,due:o.due,sub:r2(o.priced.sub),disc:r2(o.priced.d0),redeem:o.want,exchange:r2(o.exch||0),tax:r2(o.t.tax),ro:r2(o.t.ro),total:o.t.grand,items:o.items,earned:o.earned}}
+function billRowFull(o){return billRow(o).concat([o.deleted||'',o.ptsBal==null?'':o.ptsBal])}
+function billObj(o){return{ptsBal:o.ptsBal,id:o.inv,inv:o.inv,no:o.no,ts:o.ts,cashier:o.cashier,cust:o.name,phone:o.phone,mode:o.mode,paid:o.paid,due:o.due,sub:r2(o.priced.sub),disc:r2(o.priced.d0),redeem:o.want,exchange:r2(o.exch||0),tax:r2(o.t.tax),ro:r2(o.t.ro),total:o.t.grand,items:o.items,earned:o.earned}}
 const custPut=(row,c)=>({range:`Customers!A${row}:G${row}`,majorDimension:'ROWS',values:[["'"+c.phone,c.name,c.visits,c.spent,c.balance,c.last,c.points]]});
 const writeCust=(row,c)=>putV(`Customers!A${row}:G${row}`,[["'"+c.phone,c.name,c.visits,c.spent,c.balance,c.last,c.points]]);
 async function findBillRow(inv){
@@ -815,12 +895,12 @@ async function findBillRow(inv){
  const idx=(n<colA.length&&String((colA[n]||[])[0]||'')===inv)?n:colA.findIndex(r=>String((r||[])[0]||'')===inv);
  if(idx<0)return null;
  const row=idx+1;
- return{row,values:(await getV(`Bills!A${row}:T${row}`))[0]||[]}}
+ return{row,values:(await getV(`Bills!A${row}:U${row}`))[0]||[]}}
 function addCustomer(phone,name){return serial(async()=>{
  const p=digitsOf(phone);const n=String(name||'').trim();
  if(p.length!==10)throw new Error('Mobile number must be 10 digits');
  if(!n)throw new Error('Name is required');
- const custs=S.customers.length?S.customers:await readCustomers();
+ const custs=await readCustomers();/* always check the sheet: a customer added offline is only on this device until now */
  const f=custs.find(x=>x.phone===p);
  if(f)return{id:f.phone,row:f.row,phone:f.phone,name:f.name,visits:f.visits,spent:f.spent,balance:f.balance,last:f.last,points:f.points,existed:true};
  const ts=Date.now();await addV('Customers!A1',[["'"+p,n,0,0,0,ts,0]]);
@@ -863,12 +943,14 @@ function saveBill(b){return serial(async()=>{
  const name=String(b.cust||'').trim();const cashier=String(b.cashier||'');const ts=+b.ts>0?+b.ts:Date.now();
  const earned=phone?Math.floor(t.grand/10):0;
  const items=itemsOf(priced);
+ const ptsBal=phone?((cust?cust.points:0)-want+earned):undefined;
  if(b.retry){
   /* a previous attempt may already have written this bill: look for it before writing again */
   const len=ab.length;
-  const recent=len>=2?await getV(`Bills!A${Math.max(2,len-59)}:T${len}`):[];
+  const recent=len>=2?await getV(`Bills!A${Math.max(2,len-59)}:U${len}`):[];
   const hit=recent.map(billFromRow).find(x=>x.ts===ts&&x.phone===phone);
   if(hit){
+   if(hit.redeem>0&&phone){try{await ensureRedeemSheet();const exl=await getV('RedeemHistory!G:G');if(!exl.some(r=>String((r||[])[0]||'')===hit.inv))await logRedeem([{ts,phone,name:name||(cust&&cust.name)||'',pts:hit.redeem,inv:hit.inv,type:'Bill',bal:hit.ptsBal}])}catch(e){}}
    let customer=null;
    if(phone){
     if(cust&&cust.row){
@@ -883,13 +965,14 @@ function saveBill(b){return serial(async()=>{
  const wantNo=Math.round(+b.no)||0;
  const no=(wantNo>=INV_START&&!ab.some(r=>numV((r||[])[1])===wantNo))?wantNo:nextNo;
  const inv=INV_PREFIX+no;
- await addV('Bills!A1',[billRow({inv,no,date:fmtDate(ts),ts,cashier,name,phone,mode,priced,t,paid,due,items,want,earned,exch:ex})]);
+ await addV('Bills!A1',[billRowFull({inv,no,date:fmtDate(ts),ts,cashier,name,phone,mode,priced,t,paid,due,items,want,earned,exch:ex,ptsBal})]);
  let customer=null;
  if(phone){
   if(cust&&cust.row){customer={id:phone,row:cust.row,phone,name:name||cust.name,visits:cust.visits+1,spent:cust.spent+t.grand,balance:cust.balance+due,last:ts,points:cust.points-want+earned};await writeCust(cust.row,customer)}
   else{const newRow=(custs.reduce((m,x)=>Math.max(m,x.row||1),1))+1;customer={id:phone,row:newRow,phone,name,visits:1,spent:t.grand,balance:due,last:ts,points:earned};await addV('Customers!A1',[["'"+phone,name,1,t.grand,due,ts,earned]])}
  }
- return{pointsEarned:earned,bill:billObj({inv,no,ts,cashier,name,phone,mode,paid,due,priced,t,items,want,earned,exch:ex}),customer,customers:customer?[customer]:[]};
+ if(want>0&&customer)await logRedeem([{ts,phone,name:customer.name||name,pts:want,inv,type:'Bill',bal:customer.points}]);
+ return{pointsEarned:earned,bill:billObj({inv,no,ts,cashier,name,phone,mode,paid,due,priced,t,items,want,earned,exch:ex,ptsBal}),customer,customers:customer?[customer]:[]};
 })}
 function updateBill(inv,b){return serial(async()=>{
  const found=await findBillRow(String(inv));
@@ -911,7 +994,10 @@ function updateBill(inv,b){return serial(async()=>{
  const t=totalsOf(priced,want,ex);
  const paid=paidOf(mode,b.paidIn,t.grand);const due=t.grand-paid;
  const name=String(b.cust||'').trim();const earned=phone?Math.floor(t.grand/10):0;const items=itemsOf(priced);
- const data=[{range:`Bills!A${found.row}:T${found.row}`,majorDimension:'ROWS',values:[billRow({inv:old.inv,no:old.no,date:found.values[2],ts:old.ts,cashier:old.cashier,name,phone,mode,priced,t,paid,due,items,want,earned,exch:ex}).concat([found.values[19]||''])]}];
+ const custPts=phone?(same?oldAfter-want+earned:(newCust?newCust.points-want+earned:earned)):undefined;
+ const prevBal=found.values[20];
+ const ptsBal=(same&&prevBal!==undefined&&prevBal!=='')?numV(prevBal)+old.redeem-old.earned-want+earned:custPts;
+ const data=[{range:`Bills!A${found.row}:U${found.row}`,majorDimension:'ROWS',values:[billRowFull({inv:old.inv,no:old.no,date:found.values[2],ts:old.ts,cashier:old.cashier,name,phone,mode,priced,t,paid,due,items,want,earned,exch:ex,deleted:found.values[19]||'',ptsBal})]}];
  const customers=[];
  if(oldCust&&!same){const oc={id:oldCust.phone,phone:oldCust.phone,name:oldCust.name,visits:Math.max(0,oldCust.visits-1),spent:oldCust.spent-old.total,balance:oldCust.balance-old.due,last:oldCust.last,points:oldAfter};data.push(custPut(oldCust.row,oc));customers.push(oc)}
  let customer=null,addNew=null;
@@ -923,7 +1009,12 @@ function updateBill(inv,b){return serial(async()=>{
  else if(phone){customer={id:phone,phone,name,visits:1,spent:t.grand,balance:due,last:old.ts,points:earned};addNew=[["'"+phone,name,1,t.grand,due,old.ts,earned]];customers.push(customer)}
  await batchPutV(data);
  if(addNew)await addV('Customers!A1',addNew);
- return{pointsEarned:earned,bill:billObj({inv:old.inv,no:old.no,ts:old.ts,cashier:old.cashier,name,phone,mode,paid,due,priced,t,items,want,earned,exch:ex}),customer,customers};
+ {const rl=[],nm=name||(newCust&&newCust.name)||'',now=Date.now();
+  if(same){const dl=want-old.redeem;if(dl!==0)rl.push({ts:now,phone,name:nm,pts:dl,inv:old.inv,type:'Bill edited',bal:customer?customer.points:''})}
+  else{if(old.phone&&old.redeem>0)rl.push({ts:now,phone:old.phone,name:oldCust?oldCust.name:'',pts:-old.redeem,inv:old.inv,type:'Bill edited',bal:oldAfter});
+   if(phone&&want>0)rl.push({ts:now,phone,name:nm,pts:want,inv:old.inv,type:'Bill edited',bal:customer?customer.points:''})}
+  await logRedeem(rl)}
+ return{pointsEarned:earned,bill:billObj({inv:old.inv,no:old.no,ts:old.ts,cashier:old.cashier,name,phone,mode,paid,due,priced,t,items,want,earned,exch:ex,ptsBal}),customer,customers};
 })}
 async function searchBills(opts){
  const q=String((opts&&opts.q)||'').trim();const from=+((opts&&opts.from)||0)||0;const to=+((opts&&opts.to)||0)||0;
@@ -947,7 +1038,7 @@ async function searchBills(opts){
  let end=colA.length;
  while(end>=2){
   const ranges=[];let e=end;
-  for(let k=0;k<3&&e>=2;k++){const st=Math.max(2,e-399);ranges.push(`Bills!A${st}:T${e}`);e=st-1}
+  for(let k=0;k<3&&e>=2;k++){const st=Math.max(2,e-399);ranges.push(`Bills!A${st}:U${e}`);e=st-1}
   const blocks=await batchGetV(ranges);
   let inPeriod=false;
   blocks.forEach(rows=>rows.map(r=>billFromRow(r)).forEach(b=>{if(b.ts>=from)inPeriod=true;matchBill(b)}));
@@ -970,6 +1061,7 @@ function deleteBill(inv){return serial(async()=>{
    customers.push(customer);delData.push(custPut(c.row,customer))}}
  delData.push({range:`Bills!T${found.row}`,majorDimension:'ROWS',values:[[fmtDate(Date.now())]]});
  await batchPutV(delData);
+ if(old.phone&&old.redeem>0)await logRedeem([{ts:Date.now(),phone:old.phone,name:customer?customer.name:'',pts:-old.redeem,inv:old.inv,type:'Bill deleted',bal:customer?customer.points:''}]);
  return{inv:old.inv,customer,customers};
 })}
 async function verifiedProd(sku,cached){
@@ -1006,7 +1098,7 @@ function receivePayment(phone,amount){return serial(async()=>{
  if(a<=0)throw new Error('Enter an amount greater than zero');
  await putV(`Customers!E${c.row}`,[[c.balance-a]]);
  return c.balance-a})}
-function redeemPoints(phone,pts){return serial(async()=>{
+function redeemPoints(phone,pts,ts){return serial(async()=>{
  const ph=digitsOf(phone);
  const c=(await readCustomers()).find(x=>x.phone===ph);
  if(!c)throw new Error('Customer not found');
@@ -1016,6 +1108,7 @@ function redeemPoints(phone,pts){return serial(async()=>{
  if(p>avail)throw new Error('Only '+avail+' points available');
  const next=avail-p;
  await putV(`Customers!G${c.row}`,[[next]]);
+ await logRedeem([{ts:+ts>0?+ts:Date.now(),phone:ph,name:c.name,pts:p,inv:'',type:'Manual',bal:next}]);
  return next})}
 function saveSettings(d){return serial(async()=>{
  const keys=(await getV('Settings!A2:A')).map(r=>String((r||[])[0]||'').trim());
@@ -1031,7 +1124,7 @@ function saveSettings(d){return serial(async()=>{
  if(appends.length)ops.push(addV('Settings!A1',appends));
  if(ops.length)await Promise.all(ops);
  return true})}
-const SERVER={getData,findBill,saveBill,updateBill,addCustomer,searchBills,deleteBill,saveProduct,deleteProduct,receivePayment,redeemPoints,saveSettings};
+const SERVER={getData,findBill,saveBill,updateBill,addCustomer,searchBills,deleteBill,saveProduct,deleteProduct,receivePayment,redeemPoints,saveSettings,getRedeemHistory};
 
 const rpc=(fn,...a)=>(TOK&&TOK.exp>Date.now())?SERVER[fn](...a):getToken(true).then(()=>SERVER[fn](...a));
 let cacheT=null;
@@ -1079,12 +1172,9 @@ document.addEventListener('visibilitychange',()=>{
   getToken(false).then(()=>{lastFullSync=Date.now();return load();}).catch(()=>{});
  }
 });
-(async()=>{
- if(CLIENT_ID.startsWith('PASTE')){gateShow(emsg({code:'setup'}),false);return}
- const ready=await Promise.race([
-  new Promise(r=>{const t=setInterval(()=>{if(window.google&&google.accounts&&google.accounts.oauth2){clearInterval(t);r(true)}},100)}),
-  new Promise(r=>setTimeout(()=>r(false),10000))]);
- if(!ready){gateShow(emsg({code:'gis'}),false);return}
+function initTokenClient(){
+ if(tokenClient)return true;
+ if(!(window.google&&google.accounts&&google.accounts.oauth2))return false;
  tokenClient=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SCOPE,
   callback:r=>{const p=pending;pending=null;
    if(r.error){
@@ -1093,7 +1183,7 @@ document.addEventListener('visibilitychange',()=>{
     return;
    }
    const newTok={t:r.access_token,exp:Date.now()+(r.expires_in-120)*1000};
-   saveTok(newTok);
+   saveTok(newTok);authBlocked=false;
    scheduleTokenRefresh();
    // Remember account identity for automatic silent renewal throughout the day
    if(!lsGet('cmw-email')){
@@ -1103,9 +1193,24 @@ document.addEventListener('visibilitychange',()=>{
      .catch(()=>{});
    }
    if(p)p.res(TOK.t);
+   setTimeout(()=>drainSyncQueue(),0);
   },
   error_callback:e=>{const p=pending;pending=null;if(p)p.rej(Object.assign(new Error(e.type||'popup'),{code:e.type==='popup_failed_to_open'?'popup':'needs_auth'}))}});
+ const s0=loadTok();if(s0&&s0.exp>Date.now()&&!(TOK&&TOK.exp>Date.now())){TOK=s0;scheduleTokenRefresh()}
+ return true}
+function startOfflineMode(){offlineBoot=true;gateOpen();$('st').textContent='Offline mode: bills are saved on this device and upload to Google Sheets automatically when internet returns.';setTimeout(()=>R(),0)}
+(async()=>{
+ if(CLIENT_ID.startsWith('PASTE')){gateShow(emsg({code:'setup'}),false);return}
+ const gisUp=()=>!!(window.google&&google.accounts&&google.accounts.oauth2);
+ const ready=(navigator.onLine&&!gisUp())?await Promise.race([
+  new Promise(r=>{const t=setInterval(()=>{if(gisUp()){clearInterval(t);r(true)}},100)}),
+  new Promise(r=>setTimeout(()=>r(false),10000))]):gisUp();
+ /* no internet at start-up: open the app from the saved shop data so billing carries on */
+ const hadLogin=!!(lsGet('cmw-email')&&S.products.length);
+ if(!ready){if(hadLogin){startOfflineMode();return}gateShow(emsg({code:'gis'}),false);return}
+ initTokenClient();
  const s=loadTok();if(s&&s.exp>Date.now()){TOK=s;scheduleTokenRefresh()}
+ if(!navigator.onLine&&hadLogin){startOfflineMode();return}
  const signedToday=lsGet('cmw-day')===today(),valid=!!(TOK&&TOK.exp>Date.now());
  if(!signedToday){gateShow(lsGet('cmw-email')?'New day. Sign in once to start billing.':'Sign in with your Google account to open the app.',true);return}
  if(!valid){
@@ -1506,6 +1611,10 @@ async function submit(printIt){
   }
  }
 
+ /* balance AFTER this bill, so the receipt shows the updated points */
+ if(updatedCust)localBill.ptsBal=(edit&&edit.ptsBal!=null&&edit.phone===phone)?edit.ptsBal+(edit.redeem||0)-(edit.earned||0)-c.rd+earned:updatedCust.points;
+ if(!edit&&c.rd>0&&phone&&updatedCust)addLocalRL({ts,phone,name:updatedCust.name||name,pts:c.rd,inv,type:'Bill',bal:updatedCust.points});
+
  // ZERO-DELAY PRINT PRIORITY: Fire printer in the first millisecond
  if(printIt){
   printInvoice(localBill);
@@ -1666,7 +1775,13 @@ async function saveNewCustomer(){
  if(!name)return toast('Enter the customer name');
  $('ncSave').disabled=true;
  try{
-  const c=await rpc('addCustomer',phone,name);
+  let c=null;
+  if(navigator.onLine){try{c=await rpc('addCustomer',phone,name)}catch(e){if(!isNetErr(e))throw e}}
+  if(!c){
+   const ex=cust(phone);
+   if(ex)c=Object.assign({},ex,{existed:true});
+   else{c={id:phone,row:0,phone,name,visits:0,spent:0,balance:0,last:Date.now(),points:0,existed:false,_nameL:name.toLowerCase()};enqueueSync({type:'addCustomer',phone,name,ts:Date.now()})}
+  }
   const i=S.customers.findIndex(x=>x.id===c.id);if(i>=0)S.customers[i]=c;else S.customers.push(c);
   rebuildIndexes();
   $('modal').classList.remove('on');
@@ -1699,7 +1814,7 @@ function billModel(b){
  if(b.ro)totals.push(['Round off',b.ro.toFixed(2)]);
  const paid=[['Paid by '+b.mode,b.paid.toFixed(2)]];
  if(b.due>0)paid.push(['Balance due',b.due.toFixed(2)]);
- const loyalty=(!ghost&&cu)?[...(b.earned>0?[['Points earned','+'+b.earned]]:[]),['Points balance',String(cu.points||0)]]:[];
+ const loyalty=(!ghost&&cu)?[...(b.earned>0?[['Points earned','+'+b.earned]]:[]),['Points balance',String(b.ptsBal!=null?b.ptsBal:(cu.points||0))]]:[];
  return{paper,w,ghost,name:String(S.cfg.name||'').toUpperCase(),addr:[S.cfg.addr,S.cfg.phone&&'Ph: '+S.cfg.phone,(!ghost&&S.cfg.gst)&&'GSTIN: '+S.cfg.gst].filter(Boolean),
   meta,items,pcs,totals,total:b.total.toFixed(2),paid,loyalty,note:S.cfg.note||'',join:WA_MSG};
 }
@@ -1953,23 +2068,57 @@ $('cq').oninput=()=>{clearTimeout(cqT);cqT=setTimeout(rCust,80)};
 if($('cPtsOp'))$('cPtsOp').onchange=rCust;
 if($('cPtsVal'))$('cPtsVal').oninput=()=>{clearTimeout(cqT);cqT=setTimeout(rCust,80)};
 if($('cPtsClr'))$('cPtsClr').onclick=()=>{$('cq').value='';if($('cPtsOp'))$('cPtsOp').value='all';if($('cPtsVal'))$('cPtsVal').value='';rCust()};
-$('cb').onclick=e=>{const tr=e.target.closest('tr[data-c]');if(!tr)return;const c=S.customers.find(x=>x.id===tr.dataset.c),bs=S.bills.filter(b=>b.phone===c.id);
+function openCust(id){const c=S.customers.find(x=>x.id===id);if(!c)return;const bs=S.bills.filter(b=>b.phone===c.id);
  const pts=Math.max(0,+c.points||0);
- $('mbox').innerHTML=`<h2>${esc(c.name||c.id)}</h2><div class="mu">${c.id} · ${c.visits||0} visits · ${fm(c.spent||0)} spent · <b>${pts} pts</b></div>`+
+ $('mbox').innerHTML=`<h2 style="display:flex;align-items:center;justify-content:space-between;gap:10px"><span>${esc(c.name||c.id)}</span><button type="button" id="rhIcon" aria-label="Redeem history" title="Redeem history" style="flex:0 0 auto;width:42px;height:42px;display:grid;place-items:center;background:none;border:1px solid var(--bd);border-radius:50%;color:var(--tx);cursor:pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7.5V12l3 2"/></svg></button></h2><div class="mu">${c.id} · ${c.visits||0} visits · ${fm(c.spent||0)} spent · <b>${pts} pts</b></div>`+
  (pts>0?`<div style="margin-top:10px;display:flex;gap:8px;align-items:flex-end"><div style="flex:1 1 0;min-width:0"><label for="mrPts">Manual redeem points (available: ${pts} pts)</label><input id="mrPts" aria-label="Points to redeem" type="number" min="1" max="${pts}" inputmode="numeric" placeholder="Enter points" style="width:100%;box-sizing:border-box"></div><div style="flex:0 0 auto"><button class="btn" id="mrBtn" type="button" style="min-height:44px;white-space:nowrap">Redeem</button></div></div>`:'<div class="mu" style="margin-top:8px">No loyalty points available to redeem.</div>')+
  (c.balance>0?`<div style="margin-top:10px;display:flex;gap:8px;align-items:flex-end"><div style="flex:1 1 0;min-width:0"><label>Ledger due ${fm(c.balance)}. Payment received</label><input id="rp" aria-label="Amount received" type="number" min="0" style="width:100%;box-sizing:border-box"></div><div style="flex:0 0 auto"><button class="btn" id="rb" type="button" style="min-height:44px;white-space:nowrap">Receive</button></div></div>`:'')+
  `<h2 style="margin-top:12px">Purchase history</h2>`+(bs.map(b=>`<div class="res" tabindex="0" data-b="${b.id}"><div><b>${b.inv}</b><div class="mu">${dt(b.ts)} · ${b.items.map(i=>esc(i.name)).join(', ').slice(0,60)}</div></div><b>${fm(b.total)}</b></div>`).join('')||'<div class="mu">No bills in recent history.</div>')+`<button class="btn g big" id="mc" style="margin-top:12px">Close</button>`;
  $('modal').classList.add('on');$('mc').onclick=()=>$('modal').classList.remove('on');
  $('mbox').querySelectorAll('[data-b]').forEach(d=>d.onclick=()=>showReceipt(S.bills.find(b=>b.id===d.dataset.b)));
+ if($('rhIcon'))$('rhIcon').onclick=()=>showRedeemHistory(c);
  if($('mrBtn'))$('mrBtn').onclick=()=>{const want=Math.floor(+$('mrPts').value||0);if(want<=0)return toast('Enter points greater than zero');
   const cc=S.customers.find(x=>x.id===c.id);const was=cc?Math.max(0,+cc.points||0):0;
   if(want>was)return toast('Only '+was+' points available');
-  if(cc)cc.points=was-want;R();toast(`Redeemed ${want} pts · ${was-want} pts left`);$('modal').classList.remove('on');
-  rpc('redeemPoints',c.id,want).then(()=>saveCache()).catch(x=>{if(cc)cc.points=was;R();toast('Not saved: '+x.message)})};
+  const ts=Date.now();
+  if(cc)cc.points=was-want;saveCache();R();
+  addLocalRL({ts,phone:c.id,name:c.name||'',pts:want,inv:'',type:'Manual',bal:was-want});
+  toast(`Redeemed ${want} pts · ${was-want} pts left`+(navigator.onLine?'':' · will upload when online'));$('modal').classList.remove('on');
+  enqueueSync({type:'redeemPoints',phone:c.id,pts:want,ts})};
  if($('rb'))$('rb').onclick=()=>{const a=Math.min(+$('rp').value||0,c.balance);if(a<=0)return;
- const cc=S.customers.find(x=>x.id===c.id);const was=cc?cc.balance:0;
- if(cc)cc.balance=Math.max(0,was-a);R();toast('Received '+fm(a));$('modal').classList.remove('on');
- rpc('receivePayment',c.id,a).then(()=>saveCache()).catch(x=>{if(cc)cc.balance=was;R();toast('Not saved: '+x.message)})}};
+  const cc=S.customers.find(x=>x.id===c.id);const was=cc?cc.balance:0;
+  if(cc)cc.balance=Math.max(0,was-a);saveCache();R();toast('Received '+fm(a)+(navigator.onLine?'':' · will upload when online'));$('modal').classList.remove('on');
+  enqueueSync({type:'receivePayment',phone:c.id,amount:a,ts:Date.now()})}}
+$('cb').onclick=e=>{const tr=e.target.closest('tr[data-c]');if(!tr)return;openCust(tr.dataset.c)};
+/* ---- Redeem history (customer screen). Works offline: shows what this device knows plus a saved copy of the sheet. ---- */
+const RL_KEY='cmw-rl';
+function rlLocal(){try{return JSON.parse(lsGet(RL_KEY)||'[]')}catch(e){return[]}}
+function addLocalRL(e){const a=rlLocal();a.push(e);lsSet(RL_KEY,JSON.stringify(a.slice(-400)))}
+const rlKey=e=>[e.type,e.inv||'',e.pts,e.type==='Manual'?e.ts:''].join('|');
+async function showRedeemHistory(c){
+ $('mbox').innerHTML=`<h2>Redeem history</h2><div class="mu">${esc(c.name||c.id)} · ${c.id}</div><div id="rhSum" class="mu" style="margin-top:6px"></div><div id="rhList" style="margin-top:8px"><div class="mu">Loading…</div></div><button class="btn g big" id="rhBack" style="margin-top:12px">Back</button>`;
+ $('modal').classList.add('on');
+ $('rhBack').onclick=()=>openCust(c.id);
+ const ck='cmw-rh-'+c.id;let sheet=[],fresh=false;
+ try{sheet=JSON.parse(lsGet(ck)||'[]')}catch(e){}
+ if(navigator.onLine){try{sheet=await rpc('getRedeemHistory',c.id);fresh=true;lsSet(ck,JSON.stringify(sheet))}catch(e){}}
+ const have=new Set(sheet.map(rlKey));
+ const qInv=new Set(syncQueue.filter(q=>q.type==='saveBill').map(q=>q.inv)),qMan=new Set(syncQueue.filter(q=>q.type==='redeemPoints').map(q=>q.ts));
+ const rows=sheet.map(e=>Object.assign({},e));
+ rlLocal().filter(e=>e.phone===c.id&&!have.has(rlKey(e))).forEach(e=>{
+  const pend=e.type==='Manual'?qMan.has(e.ts):qInv.has(e.inv);
+  if(fresh&&!pend)return;
+  rows.push(Object.assign({},e,{pending:pend}))});
+ rows.sort((x,y)=>y.ts-x.ts);
+ const net=rows.reduce((t,e)=>t+(+e.pts||0),0);
+ $('rhSum').innerHTML=rows.length?`Total redeemed: <b>${fm(net)}</b> · ${rows.length} entr${rows.length===1?'y':'ies'}`+(fresh?'':' · <span>saved copy (offline)</span>'):'';
+ $('rhList').innerHTML=rows.map(e=>{
+  const red=(+e.pts||0)>0,amt=fm(Math.abs(e.pts||0));
+  const what=e.inv?esc(e.inv):'Manual redeem';
+  const tag=e.type==='Bill deleted'?' · bill deleted, points restored':e.type==='Bill edited'?' · bill edited':'';
+  return `<div class="res" ${e.inv&&S.bills.find(b=>b.inv===e.inv)?`tabindex="0" data-inv="${esc(e.inv)}"`:''}><div><b>${DTF_FULL.format(new Date(e.ts))}</b><div class="mu">${what}${tag}${e.pending?' · waiting to upload':''}</div></div><div style="text-align:right"><b>${red?'−':'+'}${amt}</b><div class="mu">${e.bal!=null&&e.bal!==''?e.bal+' pts left':''}</div></div></div>`}).join('')||'<div class="mu">No points have been redeemed by this customer yet.</div>';
+ $('rhList').querySelectorAll('[data-inv]').forEach(d=>d.onclick=()=>showReceipt(S.bills.find(b=>b.inv===d.dataset.inv)));
+}
 
 /* sales */
 /* sales tab: period dropdown, custom date range, and one search box, over every bill */
@@ -2501,7 +2650,7 @@ function buildGreeting(b){
  var tot=b&&typeof b.total==='number'?fm(b.total):'';
  var pts=b&&b.earned>0?('+'+b.earned+' pts'):'0 pts';
  var cu=b&&b.phone?(S.customers||[]).find(function(x){return x.id===b.phone}):null;
- var balNum=cu&&typeof cu.points==='number'?cu.points:(b&&b.earned?b.earned:0);
+ var balNum=(b&&typeof b.ptsBal==='number')?b.ptsBal:cu&&typeof cu.points==='number'?cu.points:(b&&b.earned?b.earned:0);
  var bal=balNum+' pts';
  var msg=g('cmw-wa-msg-v2',DEF)
   .replace(/\{name\}/g,first)
