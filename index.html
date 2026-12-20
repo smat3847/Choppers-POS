@@ -214,9 +214,40 @@ body[data-tab="bill"] #p-bill #itemsCard .ci>div:nth-child(4){min-width:auto!imp
 input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not(#invNo),select{height:44px!important;min-height:44px!important;box-sizing:border-box!important}
 #cart .qty input{height:32px!important;min-height:32px!important}
 #lb input{height:36px!important;min-height:36px!important}
+/* ===== Header dynamic status icons ===== */
+header .hdr-actions{display:inline-flex;align-items:center;gap:8px;flex-wrap:nowrap}
+header .hdr-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 10px 5px 8px;border-radius:999px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:500 11px/1 var(--sans);letter-spacing:.03em;white-space:nowrap;cursor:pointer;min-height:30px;text-transform:none;transition:color .22s ease,border-color .22s ease,background-color .22s ease,transform .12s ease}
+header .hdr-pill:hover{border-color:var(--tx)}
+header .hdr-pill:active{transform:scale(.96)}
+header .hdr-pill .hdr-ic{width:14px;height:14px;display:inline-flex;align-items:center;justify-content:center;flex:none;color:var(--mu);transition:color .22s ease}
+header .hdr-pill .hdr-ic svg{width:14px;height:14px;display:block;flex:none}
+header .hdr-pill.hdr-static{cursor:default}
+header .hdr-pill.hdr-static:hover{border-color:var(--bd)}
+header .hdr-pill.is-ok{border-color:color-mix(in srgb,var(--ok) 30%,var(--bd));background:color-mix(in srgb,var(--ok) 7%,var(--card))}
+header .hdr-pill.is-ok .hdr-ic{color:var(--ok)}
+header .hdr-pill.is-ok.hdr-static:hover{border-color:color-mix(in srgb,var(--ok) 30%,var(--bd))}
+header .hdr-pill.is-warn{border-color:color-mix(in srgb,var(--warn) 35%,var(--bd));background:color-mix(in srgb,var(--warn) 8%,var(--card))}
+header .hdr-pill.is-warn .hdr-ic{color:var(--warn)}
+header .hdr-pill.is-warn.hdr-static:hover{border-color:color-mix(in srgb,var(--warn) 35%,var(--bd))}
+header .hdr-pill.is-bad{border-color:color-mix(in srgb,var(--bad) 35%,var(--bd));background:color-mix(in srgb,var(--bad) 8%,var(--card))}
+header .hdr-pill.is-bad .hdr-ic{color:var(--bad)}
+header .hdr-pill.is-bad.hdr-static:hover{border-color:color-mix(in srgb,var(--bad) 35%,var(--bd))}
+header #rf{display:inline-flex!important;align-items:center;gap:6px;font:600 10.5px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;padding:5px 11px 5px 9px;border-bottom:1px solid var(--bd);min-height:30px}
+header #rf.is-ok{border-color:color-mix(in srgb,var(--ok) 30%,var(--bd))}
+header #rf.is-warn{border-color:color-mix(in srgb,var(--warn) 35%,var(--bd))}
+header #rf.is-bad{border-color:color-mix(in srgb,var(--bad) 35%,var(--bd))}
+header .hdr-pill.is-spin .hdr-ic svg{animation:hdrSpin .9s linear infinite}
+@keyframes hdrSpin{to{transform:rotate(360deg)}}
+@media (max-width:480px){
+ header .hdr-actions{gap:6px}
+ header .hdr-pill{padding:4px 8px 4px 7px;font-size:10px;gap:5px;min-height:28px}
+ header .hdr-pill .hdr-ic,header .hdr-pill .hdr-ic svg{width:13px;height:13px}
+ header #rf{padding:4px 8px 4px 7px;font-size:10px;letter-spacing:.05em}
+}
+@media (prefers-reduced-motion:reduce){header .hdr-pill.is-spin .hdr-ic svg{animation:none!important}}
 </style><script src="https://accounts.google.com/gsi/client" async defer></script></head><body data-tab="bill">
 <a class="skip" href="#main-area">Skip to main content</a>
-<header><div class="top"><span id="clock"></span><div style="display:flex;align-items:center;gap:12px"><span id="waHeaderBadge" class="mu" style="font-size:11px;display:none;align-items:center;gap:5px;cursor:pointer" title="Open WhatsApp API settings"></span><span id="syncBadge" class="mu" style="font-size:11px;display:inline-flex;align-items:center;gap:5px"><span style="color:var(--ok);font-size:9px">●</span> Synced</span><button class="lnk" id="installBtn" style="display:none;color:#000;background:var(--card);padding:2px 8px;border-radius:4px;border:1px solid var(--bd);text-transform:none;letter-spacing:0.04em">Install App</button><button class="lnk" id="rf">Sync</button></div></div><div class="brand"><h1>CHOPPERS</h1><div class="sub">MENS WEAR</div><div id="dtWrap" style="position:relative;display:flex;align-items:center;gap:10px;margin:12px 6px 0"><div style="flex:1;height:1px;background:var(--bd)"></div><button type="button" id="dtBtn" aria-label="Bill date and time. Tap to change the date" style="background:none;border:0;padding:4px 0;margin:0;color:var(--tx);font:italic 500 16px var(--serif);letter-spacing:.02em;white-space:nowrap;cursor:pointer"><span id="dtTxt"></span></button><div style="flex:1;height:1px;background:var(--bd)"></div><input type="date" id="billDate" aria-label="Bill date" style="position:absolute;left:15%;top:0;width:70%;height:100%;opacity:0;cursor:pointer;z-index:1"></div><div id="dtNote" style="display:none;font-size:9.5px;letter-spacing:.16em;color:var(--mu);margin-top:1px"></div></div><div class="stt" id="st" role="status" aria-live="polite"></div></header>
+<header><div class="top"><span id="clock"></span><div class="hdr-actions"><button type="button" id="waHeaderBadge" class="hdr-pill is-ok" style="display:none" title="Open WhatsApp API settings" aria-label="WhatsApp API status"></button><span id="syncBadge" class="hdr-pill hdr-static is-ok" role="status" aria-live="polite" title="Synced with Google Sheet"><span class="hdr-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/><path d="m9.5 13.5 2 2 4-4"/></svg></span><span class="hdr-lbl">Synced</span></span><button class="lnk" id="installBtn" style="display:none;color:#000;background:var(--card);padding:2px 8px;border-radius:4px;border:1px solid var(--bd);text-transform:none;letter-spacing:0.04em">Install App</button><button type="button" class="hdr-pill is-ok" id="rf" title="Sync now with Google Sheet" aria-label="Sync now with Google Sheet"><span class="hdr-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg></span><span class="hdr-lbl">Sync</span></button></div></div><div class="brand"><h1>CHOPPERS</h1><div class="sub">MENS WEAR</div><div id="dtWrap" style="position:relative;display:flex;align-items:center;gap:10px;margin:12px 6px 0"><div style="flex:1;height:1px;background:var(--bd)"></div><button type="button" id="dtBtn" aria-label="Bill date and time. Tap to change the date" style="background:none;border:0;padding:4px 0;margin:0;color:var(--tx);font:italic 500 16px var(--serif);letter-spacing:.02em;white-space:nowrap;cursor:pointer"><span id="dtTxt"></span></button><div style="flex:1;height:1px;background:var(--bd)"></div><input type="date" id="billDate" aria-label="Bill date" style="position:absolute;left:15%;top:0;width:70%;height:100%;opacity:0;cursor:pointer;z-index:1"></div><div id="dtNote" style="display:none;font-size:9.5px;letter-spacing:.16em;color:var(--mu);margin-top:1px"></div></div><div class="stt" id="st" role="status" aria-live="polite"></div></header>
 <nav id="nav" aria-label="Main sections"></nav>
 <main id="main-area" tabindex="-1">
 <section class="pg on" id="p-bill">
@@ -478,13 +509,36 @@ function playErrorBeep(){
 // --- Sync Status Badge & Queue Management ---
 let syncQueue=[];
 try{syncQueue=JSON.parse(lsGet('cmw-queue')||'[]')}catch(e){syncQueue=[]}
+const SYNC_ICONS={
+ synced:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/><path d="m9.5 13.5 2 2 4-4"/></svg>',
+ syncing:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>',
+ offline:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 2 20 20"/><path d="M5.782 5.782A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.307-.193"/><path d="M21.532 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7.008 7.008 0 0 0 10 5.07"/></svg>'
+};
 function updateSyncBadge(status){
- const b=$('syncBadge');if(!b)return;
- if(status==='synced')b.innerHTML='<span style="color:var(--ok);font-size:9px">●</span> Synced';
- else if(status==='syncing')b.innerHTML='<span style="color:var(--warn);font-size:9px">●</span> Syncing…';
- else if(status==='offline'){
-  const qCount=syncQueue.length;
-  b.innerHTML=`<span style="color:var(--bad);font-size:9px">●</span> ${qCount?qCount+' queued':'Offline'}`;
+ const b=$('syncBadge'),rf=$('rf');
+ if(b){
+  b.classList.remove('is-ok','is-warn','is-bad','is-spin');
+  if(status==='synced'){
+   b.classList.add('is-ok');
+   b.title='Synced with Google Sheet';
+   b.innerHTML=`<span class="hdr-ic" aria-hidden="true">${SYNC_ICONS.synced}</span><span class="hdr-lbl">Synced</span>`;
+  }else if(status==='syncing'){
+   b.classList.add('is-warn','is-spin');
+   b.title='Syncing with Google Sheet…';
+   b.innerHTML=`<span class="hdr-ic" aria-hidden="true">${SYNC_ICONS.syncing}</span><span class="hdr-lbl">Syncing…</span>`;
+  }else if(status==='offline'){
+   const qCount=syncQueue.length;
+   const lbl=qCount?qCount+' queued':'Offline';
+   b.classList.add('is-bad');
+   b.title=qCount?`${qCount} bill${qCount>1?'s':''} queued to sync`:'Offline — changes saved locally';
+   b.innerHTML=`<span class="hdr-ic" aria-hidden="true">${SYNC_ICONS.offline}</span><span class="hdr-lbl">${lbl}</span>`;
+  }
+ }
+ if(rf){
+  rf.classList.remove('is-ok','is-warn','is-bad','is-spin');
+  if(status==='synced'){rf.classList.add('is-ok');rf.setAttribute('aria-busy','false');rf.title='Synced — click to sync again'}
+  else if(status==='syncing'){rf.classList.add('is-warn','is-spin');rf.setAttribute('aria-busy','true');rf.title='Syncing…'}
+  else if(status==='offline'){rf.classList.add('is-bad');rf.setAttribute('aria-busy','false');rf.title='Offline — click to retry sync'}
  }
  const qEl=$('queueStatus');if(qEl)qEl.textContent=syncQueue.length?`${syncQueue.length} bill${syncQueue.length>1?'s':''} pending`:'0 bills pending';
 }
@@ -3023,11 +3077,33 @@ function render(){
  if(!on){if(hb)hb.style.display='none';return}
  var okCfg=isConfigured();
  if(hb){
+  var waIcOk='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/><path d="m9 12 2 2 4-4"/></svg>';
+  var waIcSpin='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>';
+  var waIcWarn='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>';
   hb.style.display='inline-flex';
-  if(!okCfg)hb.innerHTML='<span style="color:var(--warn);font-size:9px">&#9679;</span> WA Setup';
-  else if(lastSessionState==='qr_ready')hb.innerHTML='<span style="color:var(--bad);font-size:9px">&#9679;</span> WA Needs QR';
-  else if(lastSessionState==='initializing'||lastSessionState==='authenticating')hb.innerHTML='<span style="color:var(--warn);font-size:9px">&#9679;</span> WA Starting';
-  else hb.innerHTML='<span style="color:var(--ok);font-size:9px">&#9679;</span> '+(lastSessionState==='ready'?'WA Ready':'WA On');
+  hb.classList.remove('is-ok','is-warn','is-bad','is-spin');
+  if(!okCfg){
+   hb.classList.add('is-warn');
+   hb.title='OpenWA setup needed — click to configure';
+   hb.setAttribute('aria-label','WhatsApp API setup needed');
+   hb.innerHTML='<span class="hdr-ic" aria-hidden="true">'+waIcWarn+'</span><span class="hdr-lbl">WA Setup</span>';
+  }else if(lastSessionState==='qr_ready'){
+   hb.classList.add('is-bad');
+   hb.title='OpenWA needs QR scan — click for settings';
+   hb.setAttribute('aria-label','WhatsApp API needs QR scan');
+   hb.innerHTML='<span class="hdr-ic" aria-hidden="true">'+waIcWarn+'</span><span class="hdr-lbl">WA Needs QR</span>';
+  }else if(lastSessionState==='initializing'||lastSessionState==='authenticating'){
+   hb.classList.add('is-warn','is-spin');
+   hb.title='OpenWA session starting…';
+   hb.setAttribute('aria-label','WhatsApp API starting');
+   hb.innerHTML='<span class="hdr-ic" aria-hidden="true">'+waIcSpin+'</span><span class="hdr-lbl">WA Starting</span>';
+  }else{
+   var waTxt=lastSessionState==='ready'?'WA Ready':'WA On';
+   hb.classList.add('is-ok');
+   hb.title='OpenWA connected — '+waTxt+' (click for settings)';
+   hb.setAttribute('aria-label','WhatsApp API '+waTxt);
+   hb.innerHTML='<span class="hdr-ic" aria-hidden="true">'+waIcOk+'</span><span class="hdr-lbl">'+waTxt+'</span>';
+  }
  }
  var badge=$$('waApiBadge');
  if(badge){
