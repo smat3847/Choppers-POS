@@ -236,13 +236,21 @@ header .hdr-ic-btn.is-spin svg{animation:hdrSpin .9s linear infinite}
  header .hdr-ic-btn svg{width:15px;height:15px}
 }
 @media (prefers-reduced-motion:reduce){header .hdr-ic-btn.is-spin svg{animation:none!important}}
+/* ===== Invoice bar icon-only action buttons ===== */
+#invBar .inv-actions{display:inline-flex;align-items:center;gap:8px;flex:none}
+#invBar .inv-ic-btn{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;min-width:40px;min-height:40px;padding:0;border-radius:999px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer;flex:none;transition:color .22s ease,border-color .22s ease,background-color .22s ease,transform .12s ease}
+#invBar .inv-ic-btn:hover{border-color:var(--tx);background:color-mix(in srgb,var(--tx) 4%,var(--card))}
+#invBar .inv-ic-btn:active{transform:scale(.94)}
+#invBar .inv-ic-btn svg{width:19px;height:19px;display:block;flex:none}
+#invBar .inv-ic-btn.is-confirm{color:var(--bad);border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--card))}
+@media (min-width:901px) and (max-height:760px){body[data-tab="bill"] #p-bill>#invBar .inv-ic-btn{width:36px;height:36px;min-width:36px;min-height:36px}}
 </style><script src="https://accounts.google.com/gsi/client" async defer></script></head><body data-tab="bill">
 <a class="skip" href="#main-area">Skip to main content</a>
-<header><div class="top"><span id="clock"></span><div class="hdr-actions"><button type="button" id="waHeaderBadge" class="hdr-ic-btn is-ok" style="display:none" title="WhatsApp API status" aria-label="WhatsApp API status"></button><button class="lnk" id="installBtn" style="display:none;color:#000;background:var(--card);padding:2px 8px;border-radius:4px;border:1px solid var(--bd);text-transform:none;letter-spacing:0.04em">Install App</button><button type="button" class="hdr-ic-btn is-ok" id="rf" title="Synced — click to sync" aria-label="Synced with Google Sheet. Click to sync"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/><path d="m9.5 13.5 2 2 4-4"/></svg></button></div></div><div class="brand"><h1>CHOPPERS</h1><div class="sub">MENS WEAR</div><div id="dtWrap" style="position:relative;display:flex;align-items:center;gap:10px;margin:12px 6px 0"><div style="flex:1;height:1px;background:var(--bd)"></div><button type="button" id="dtBtn" aria-label="Bill date and time. Tap to change the date" style="background:none;border:0;padding:4px 0;margin:0;color:var(--tx);font:italic 500 16px var(--serif);letter-spacing:.02em;white-space:nowrap;cursor:pointer"><span id="dtTxt"></span></button><div style="flex:1;height:1px;background:var(--bd)"></div><input type="date" id="billDate" aria-label="Bill date" style="position:absolute;left:15%;top:0;width:70%;height:100%;opacity:0;cursor:pointer;z-index:1"></div><div id="dtNote" style="display:none;font-size:9.5px;letter-spacing:.16em;color:var(--mu);margin-top:1px"></div></div><div class="stt" id="st" role="status" aria-live="polite"></div></header>
+<header><div class="top"><span id="clock"></span><div class="hdr-actions"><button type="button" id="waHeaderBadge" class="hdr-ic-btn is-ok" style="display:none" title="WhatsApp API status" aria-label="WhatsApp API status"></button><button class="lnk" id="installBtn" style="display:none;color:#000;background:var(--card);padding:2px 8px;border-radius:4px;border:1px solid var(--bd);text-transform:none;letter-spacing:0.04em">Install App</button><button type="button" class="hdr-ic-btn is-ok" id="rf" title="Synced — click to sync" aria-label="Synced with Google Sheet. Click to sync"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/><path d="m9.5 13.5 2 2 4-4"/></svg></button></div></div><div class="brand"><h1>CHOPPERS</h1><div class="sub">MENS WEAR</div><div id="dtWrap" style="position:relative;display:flex;align-items:center;gap:10px;margin:12px 6px 0"><div style="flex:1;height:1px;background:var(--bd)"></div><button type="button" id="dtBtn" aria-label="Bill date and time. Tap to change the date" style="background:none;border:0;padding:4px 0;margin:0;color:var(--tx);font:italic 500 16px var(--serif);letter-spacing:.02em;white-space:nowrap;cursor:pointer"><span id="dtTxt"></span></button><div style="flex:1;height:1px;background:var(--bd)"></div><input type="date" id="billDate" aria-label="Bill date" style="position:absolute;left:15%;top:0;width:70%;height:100%;opacity:0;cursor:pointer;z-index:1"></div><div id="dtNote" style="display:none;font-size:9.5px;letter-spacing:.16em;color:var(--mu);margin-top:1px"></div></div><div class="stt" id="st" role="status" aria-live="polite"></div></header>
 <nav id="nav" aria-label="Main sections"></nav>
 <main id="main-area" tabindex="-1">
 <section class="pg on" id="p-bill">
-<div class="card" id="invBar"><div class="invrow"><div><label id="invLabel">Invoice (new bill)</label><input id="invNo" aria-label="Invoice number. Type number and press Enter to search" value="S83527" autocomplete="off" spellcheck="false"></div><div style="display:flex;gap:8px;flex:none"><button class="btn g" id="reprintBtn" type="button" style="display:none" title="Reprint last bill (F8)">Reprint</button><button class="btn g" id="fNew" data-label="New bill">New bill</button></div></div></div>
+<div class="card" id="invBar"><div class="invrow"><div><label id="invLabel">Invoice (new bill)</label><input id="invNo" aria-label="Invoice number. Type number and press Enter to search" value="S83527" autocomplete="off" spellcheck="false"></div><div class="inv-actions"><button class="inv-ic-btn" id="reprintBtn" type="button" style="display:none" title="Reprint last bill (F8)" aria-label="Reprint last bill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8V4.5A1.5 1.5 0 0 1 8.5 3h7A1.5 1.5 0 0 1 17 4.5V8"/><path d="M6.5 16.5H5a2 2 0 0 1-2-2v-4A2.5 2.5 0 0 1 5.5 8h13a2.5 2.5 0 0 1 2.5 2.5v4a2 2 0 0 1-2 2h-1.5"/><path d="M6.5 13h11v7.2l-1.83-1.2-1.84 1.2L12 19l-1.83 1.2-1.84-1.2-1.83 1.2V13Z"/><path d="M9.5 15.8h5"/><circle cx="17.2" cy="10.6" r=".6" fill="currentColor" stroke="none"/></svg></button><button class="inv-ic-btn" id="fNew" type="button" data-label="New bill" title="New bill" aria-label="New bill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.5 11.5V4.8A1.8 1.8 0 0 0 16.7 3H6.3A1.8 1.8 0 0 0 4.5 4.8v16l2.33-1.45 2.34 1.45 2.33-1.45 1.15.72"/><path d="M8.5 8h6"/><path d="M8.5 12h4"/><path d="M17.5 14.5v6"/><path d="M14.5 17.5h6"/></svg></button></div></div></div>
 <div id="invView" style="display:none"></div>
 <div class="grid two" id="billGrid">
   <div class="card" id="custCard"><h2>1 · Customer (optional)</h2>
@@ -501,9 +509,9 @@ function playErrorBeep(){
 let syncQueue=[];
 try{syncQueue=JSON.parse(lsGet('cmw-queue')||'[]')}catch(e){syncQueue=[]}
 const SYNC_ICONS={
- synced:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/><path d="m9.5 13.5 2 2 4-4"/></svg>',
- syncing:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>',
- offline:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 2 20 20"/><path d="M5.782 5.782A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.307-.193"/><path d="M21.532 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7.008 7.008 0 0 0 10 5.07"/></svg>'
+ synced:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/><path d="m9.5 13.5 2 2 4-4"/></svg>',
+ syncing:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>',
+ offline:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m2 2 20 20"/><path d="M5.782 5.782A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.307-.193"/><path d="M21.532 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7.008 7.008 0 0 0 10 5.07"/></svg>'
 };
 function updateSyncBadge(status){
  const rf=$('rf');
@@ -1623,12 +1631,27 @@ function resetInvoice(){
 /* First press asks for confirmation when unsaved items are on screen, so a bill is never lost by accident. */
 function askReset(btn){
  if(!S.cart.length&&!S.editBill){resetInvoice();return}
+ const isIc=btn.classList.contains('inv-ic-btn');
  if(btn.dataset.s!=='1'){
-  btn.dataset.s='1';btn.textContent='Sure? Discard this bill';
-  clearTimeout(btn._t);btn._t=setTimeout(()=>{btn.dataset.s='';btn.textContent=btn.dataset.label},3000);
+  btn.dataset.s='1';
+  if(isIc){
+   btn.classList.add('is-confirm');
+   btn.title='Tap again to discard this bill';
+   btn.setAttribute('aria-label','Tap again to discard this bill');
+   toast('Tap New bill again to discard this bill');
+  }else{
+   btn.textContent='Sure? Discard this bill';
+  }
+  clearTimeout(btn._t);btn._t=setTimeout(()=>{
+   btn.dataset.s='';
+   if(isIc){btn.classList.remove('is-confirm');btn.title=btn.dataset.label;btn.setAttribute('aria-label',btn.dataset.label)}
+   else btn.textContent=btn.dataset.label;
+  },3000);
   return;
  }
- clearTimeout(btn._t);btn.dataset.s='';btn.textContent=btn.dataset.label;
+ clearTimeout(btn._t);btn.dataset.s='';
+ if(isIc){btn.classList.remove('is-confirm');btn.title=btn.dataset.label;btn.setAttribute('aria-label',btn.dataset.label)}
+ else btn.textContent=btn.dataset.label;
  resetInvoice();
 }
 function applyResult(res,wasEdit,localInv){
@@ -3068,9 +3091,9 @@ function render(){
  if(!on){if(hb)hb.style.display='none';return}
  var okCfg=isConfigured();
  if(hb){
-  var waIcOk='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/><path d="m9 12 2 2 4-4"/></svg>';
-  var waIcSpin='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>';
-  var waIcWarn='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>';
+  var waIcOk='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/><path d="m9 12 2 2 4-4"/></svg>';
+  var waIcSpin='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>';
+  var waIcWarn='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>';
   hb.style.display='inline-flex';
   hb.classList.remove('is-ok','is-warn','is-bad','is-spin');
   if(!okCfg){
