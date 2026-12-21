@@ -509,7 +509,17 @@ function playErrorBeep(){
 
 // --- Sync Status Badge & Queue Management ---
 let syncQueue=[];
-try{syncQueue=JSON.parse(lsGet('cmw-queue')||'[]')}catch(e){syncQueue=[]}
+/* lsGet is declared further down, so read localStorage directly here. (Before this fix the saved queue was never reloaded
+   after closing the app, and the next save overwrote the bills still waiting to upload.) */
+try{const _q=JSON.parse(localStorage.getItem('cmw-queue')||'[]');syncQueue=Array.isArray(_q)?_q:[]}catch(e){syncQueue=[]}
+/* second copy in IndexedDB: if the browser ever cleared localStorage, bring the waiting bills back from here */
+setTimeout(async()=>{try{
+ const k=await idbGetMeta('cmw-queue');
+ if(Array.isArray(k)&&k.length){
+  const have=new Set(syncQueue.map(q=>JSON.stringify(q)));
+  let added=0;k.forEach(q=>{if(!have.has(JSON.stringify(q))){syncQueue.push(q);added++}});
+  if(added){saveSyncQueue();drainSyncQueue()}
+ }}catch(e){}},1500);
 const SYNC_ICONS={
  synced:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/><path d="m9 12 2 2 4-4"/></svg>',
  syncing:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>',
@@ -606,7 +616,7 @@ async function drainSyncQueue(){
  }finally{isSyncing=false}
 }
 window.addEventListener('online',()=>{goOnline().then(()=>drainSyncQueue())});
-window.addEventListener('offline',()=>updateSyncBadge('offline'));
+window.addEventListener('offline',()=>{netUp=false;updateSyncBadge('offline')});
 function enqueueSync(item){syncQueue.push(item);saveSyncQueue();drainSyncQueue()}
 /* internet came back (or the Google script never loaded while offline): sign in quietly, upload everything waiting, then refresh data */
 let goingOnline=false;
@@ -619,6 +629,7 @@ async function goOnline(){
   await getToken(false);
   authBlocked=false;
   await drainSyncQueue();
+  if(!syncQueue.length&&!isSyncing)updateSyncBadge('synced');
   if(!syncQueue.length&&(offlineBoot||!(S.cart&&S.cart.length))){await load();lsSet('cmw-day',today())}
   if(!syncQueue.length){offlineBoot=false;if($('st')&&/Offline/.test($('st').textContent))$('st').textContent=''}
   flushRedeemLog().catch(()=>{});
@@ -626,11 +637,29 @@ async function goOnline(){
   if(e&&(e.code==='needs_auth'||e.code==='popup')){if(syncQueue.length)authBlocked=true;showSignIn()}
  }finally{goingOnline=false}
 }
+let netUp=navigator.onLine,probing=false;
+/* a tiny request tells us if the internet really works (Wi-Fi without internet still reports "online") */
+async function probeNet(ms){
+ if(!navigator.onLine)return false;
+ const ac=window.AbortController?new AbortController():null;
+ const t=setTimeout(()=>{try{ac&&ac.abort()}catch(e){}},ms||3500);
+ try{await fetch('https://www.google.com/generate_204',{mode:'no-cors',cache:'no-store',signal:ac?ac.signal:undefined});return true}
+ catch(e){return false}finally{clearTimeout(t)}
+}
+/* every few seconds: the moment internet really comes back, upload every saved bill and refresh data */
+setInterval(async()=>{
+ if(probing)return;probing=true;
+ try{
+  const up=await probeNet();
+  if(up&&!netUp){netUp=true;await goOnline();await drainSyncQueue();if(!syncQueue.length&&!isSyncing)updateSyncBadge('synced')}
+  else if(!up&&netUp){netUp=false;updateSyncBadge('offline')}
+ }finally{probing=false}
+},4000);
 setInterval(()=>{
- if(!navigator.onLine)return;
+ if(!navigator.onLine||!netUp)return;
  if(offlineBoot||!tokenClient)goOnline();
  else if(syncQueue.length&&!isSyncing&&!authBlocked)drainSyncQueue();
-},5000);
+},3000);
 setTimeout(()=>updateSyncBadge(!navigator.onLine||syncQueue.length?'offline':'synced'),0);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -767,14 +796,17 @@ function getToken(interactive){
  if(!tokenClient)return Promise.reject(Object.assign(new Error('gis'),{code:'gis'}));
  if(inflight)return inflight;
  inflight=new Promise((res,rej)=>{
-  pending={res,rej};
+  let to=null;
+  const pp={res:v=>{clearTimeout(to);res(v)},rej:e=>{clearTimeout(to);rej(e)}};
+  pending=pp;
+  to=setTimeout(()=>{if(pending===pp)pending=null;rej(Object.assign(new Error(interactive?'Sign-in timed out.':'Could not renew sign-in.'),{code:interactive?'popup':'needs_auth'}))},interactive?120000:12000);
   try{
    const hint=lsGet('cmw-email');
    const opts={prompt:interactive?'select_account':''};
    if(hint)opts.hint=hint;
    tokenClient.requestAccessToken(opts);
   }catch(e){
-   rej(Object.assign(e,{code:'popup'}));
+   pp.rej(Object.assign(e,{code:'popup'}));
   }
  }).finally(()=>{inflight=null});
  return inflight;
@@ -1253,10 +1285,30 @@ function initTokenClient(){
   error_callback:e=>{const p=pending;pending=null;if(p)p.rej(Object.assign(new Error(e.type||'popup'),{code:e.type==='popup_failed_to_open'?'popup':'needs_auth'}))}});
  const s0=loadTok();if(s0&&s0.exp>Date.now()&&!(TOK&&TOK.exp>Date.now())){TOK=s0;scheduleTokenRefresh()}
  return true}
-function startOfflineMode(){offlineBoot=true;gateOpen();$('st').textContent='Offline mode: bills are saved on this device and upload to Google Sheets automatically when internet returns.';setTimeout(()=>R(),0)}
+function startOfflineMode(){offlineBoot=true;gateOpen();updateSyncBadge('offline');$('st').textContent='Offline mode: bills are saved on this device and upload to Google Sheets automatically when internet returns.';setTimeout(()=>R(),0)}
 (async()=>{
  if(CLIENT_ID.startsWith('PASTE')){gateShow(emsg({code:'setup'}),false);return}
  const gisUp=()=>!!(window.google&&google.accounts&&google.accounts.oauth2);
+ /* OFFLINE-FIRST: this device already holds the shop data, so open the app at once. Never wait for Google or the internet. */
+ if((lsGet('cmw-email')||lsGet('cmw-day'))&&S.products.length){
+  const t0=loadTok();if(t0&&t0.exp>Date.now()){TOK=t0;scheduleTokenRefresh()}
+  gateOpen();setTimeout(()=>R(),0);
+  if(!(await probeNet())){netUp=false;startOfflineMode();return}
+  netUp=true;
+  const gisOk=gisUp()||await Promise.race([
+   new Promise(r=>{const t=setInterval(()=>{if(gisUp()){clearInterval(t);r(true)}},100)}),
+   new Promise(r=>setTimeout(()=>r(false),10000))]);
+  if(!gisOk){startOfflineMode();return}
+  initTokenClient();
+  const t1=loadTok();if(t1&&t1.exp>Date.now()){TOK=t1;scheduleTokenRefresh()}
+  /* online on a new day: ask for the once-a-day sign-in, unless bills are waiting or a bill is open */
+  if(lsGet('cmw-day')!==today()&&!syncQueue.length&&!(S.cart&&S.cart.length)){gateShow(lsGet('cmw-email')?'New day. Sign in once to start billing.':'Sign in with your Google account to open the app.',true);return}
+  try{await getToken(false);await load();lsSet('cmw-day',today())}
+  catch(e){
+   if(e&&(e.code==='needs_auth'||e.code==='popup')){authBlocked=!!syncQueue.length;showSignIn(syncQueue.length?'Sign in to upload '+syncQueue.length+' pending entr'+(syncQueue.length===1?'y':'ies')+'.':'Sign in to refresh shop data.')}
+   else $('st').textContent='Could not refresh shop data: '+(e&&e.message||e)
+  }
+  return}
  const ready=(navigator.onLine&&!gisUp())?await Promise.race([
   new Promise(r=>{const t=setInterval(()=>{if(gisUp()){clearInterval(t);r(true)}},100)}),
   new Promise(r=>setTimeout(()=>r(false),10000))]):gisUp();
@@ -1285,6 +1337,7 @@ function startOfflineMode(){offlineBoot=true;gateOpen();$('st').textContent='Off
 function dayCheck(){
  if(!document.body.classList.contains('authed'))return;
  if(lsGet('cmw-day')===today())return;
+ if(!navigator.onLine||!netUp||offlineBoot)return;
  if(busy||pendingSaves>0||syncQueue.length||(S.cart&&S.cart.length))return;
  saveTok(null);gateShow('New day. Sign in once to start billing.',true)}
 setInterval(dayCheck,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)dayCheck()});
