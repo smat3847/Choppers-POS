@@ -220,12 +220,14 @@ header .hdr-ic-btn{position:relative;display:inline-flex;align-items:center;just
 header .hdr-ic-btn:hover{border-color:var(--tx)}
 header .hdr-ic-btn:active{transform:scale(.94)}
 header .hdr-ic-btn svg{width:16px;height:16px;display:block;flex:none;transition:color .22s ease}
-header .hdr-ic-btn.is-ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 32%,var(--bd));background:color-mix(in srgb,var(--ok) 8%,var(--card))}
-header .hdr-ic-btn.is-ok:hover{border-color:var(--ok)}
-header .hdr-ic-btn.is-warn{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 38%,var(--bd));background:color-mix(in srgb,var(--warn) 9%,var(--card))}
-header .hdr-ic-btn.is-warn:hover{border-color:var(--warn)}
-header .hdr-ic-btn.is-bad{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 38%,var(--bd));background:color-mix(in srgb,var(--bad) 9%,var(--card))}
-header .hdr-ic-btn.is-bad:hover{border-color:var(--bad)}
+header .hdr-ic-btn{--st:var(--mu);color:var(--tx)}
+header .hdr-ic-btn.is-ok{--st:var(--ok)}
+header .hdr-ic-btn.is-warn{--st:var(--warn)}
+header .hdr-ic-btn.is-bad{--st:var(--bad);color:var(--bad)}
+header .hdr-ic-btn::after{content:"";position:absolute;top:-1px;right:-1px;width:8px;height:8px;border-radius:50%;background:var(--st);box-shadow:0 0 0 2px var(--bg);transition:background-color .22s ease}
+header .hdr-ic-btn.has-q::after{display:none}
+header .hdr-ic-btn.is-pulse::after{animation:hdrPulse 1.2s ease-in-out infinite}
+@keyframes hdrPulse{50%{opacity:.25}}
 header .hdr-ic-btn .hdr-qdot{position:absolute;top:-3px;right:-3px;min-width:14px;height:14px;padding:0 3px;border-radius:999px;background:var(--bad);color:#fff;font:700 9px/14px var(--sans);text-align:center;box-shadow:0 0 0 2px var(--bg)}
 header #rf{display:inline-flex!important;align-items:center;justify-content:center;padding:0!important;width:32px;height:32px;min-height:32px;border-width:1px;border-style:solid}
 header .hdr-ic-btn.is-spin svg{animation:hdrSpin .9s linear infinite}
@@ -235,7 +237,7 @@ header .hdr-ic-btn.is-spin svg{animation:hdrSpin .9s linear infinite}
  header .hdr-ic-btn,header #rf{width:30px;height:30px;min-height:30px}
  header .hdr-ic-btn svg{width:15px;height:15px}
 }
-@media (prefers-reduced-motion:reduce){header .hdr-ic-btn.is-spin svg{animation:none!important}}
+@media (prefers-reduced-motion:reduce){header .hdr-ic-btn.is-spin svg,header .hdr-ic-btn.is-pulse::after{animation:none!important}}
 /* ===== Invoice bar icon-only action buttons ===== */
 #invBar .inv-actions{display:inline-flex;align-items:center;gap:8px;flex:none}
 #invBar .inv-ic-btn{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;min-width:40px;min-height:40px;padding:0;border-radius:999px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer;flex:none;transition:color .22s ease,border-color .22s ease,background-color .22s ease,transform .12s ease}
@@ -246,7 +248,7 @@ header .hdr-ic-btn.is-spin svg{animation:hdrSpin .9s linear infinite}
 @media (min-width:901px) and (max-height:760px){body[data-tab="bill"] #p-bill>#invBar .inv-ic-btn{width:36px;height:36px;min-width:36px;min-height:36px}}
 </style><script src="https://accounts.google.com/gsi/client" async defer></script></head><body data-tab="bill">
 <a class="skip" href="#main-area">Skip to main content</a>
-<header><div class="top"><span id="clock"></span><div class="hdr-actions"><button type="button" id="waHeaderBadge" class="hdr-ic-btn is-ok" style="display:none" title="WhatsApp API status" aria-label="WhatsApp API status"></button><button class="lnk" id="installBtn" style="display:none;color:#000;background:var(--card);padding:2px 8px;border-radius:4px;border:1px solid var(--bd);text-transform:none;letter-spacing:0.04em">Install App</button><button type="button" class="hdr-ic-btn is-ok" id="rf" title="Synced — click to sync" aria-label="Synced with Google Sheet. Click to sync"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/><path d="m9.5 13.5 2 2 4-4"/></svg></button></div></div><div class="brand"><h1>CHOPPERS</h1><div class="sub">MENS WEAR</div><div id="dtWrap" style="position:relative;display:flex;align-items:center;gap:10px;margin:12px 6px 0"><div style="flex:1;height:1px;background:var(--bd)"></div><button type="button" id="dtBtn" aria-label="Bill date and time. Tap to change the date" style="background:none;border:0;padding:4px 0;margin:0;color:var(--tx);font:italic 500 16px var(--serif);letter-spacing:.02em;white-space:nowrap;cursor:pointer"><span id="dtTxt"></span></button><div style="flex:1;height:1px;background:var(--bd)"></div><input type="date" id="billDate" aria-label="Bill date" style="position:absolute;left:15%;top:0;width:70%;height:100%;opacity:0;cursor:pointer;z-index:1"></div><div id="dtNote" style="display:none;font-size:9.5px;letter-spacing:.16em;color:var(--mu);margin-top:1px"></div></div><div class="stt" id="st" role="status" aria-live="polite"></div></header>
+<header><div class="top"><span id="clock"></span><div class="hdr-actions"><button type="button" id="waHeaderBadge" class="hdr-ic-btn is-ok" style="display:none" title="WhatsApp API status" aria-label="WhatsApp API status"></button><button class="lnk" id="installBtn" style="display:none;color:#000;background:var(--card);padding:2px 8px;border-radius:4px;border:1px solid var(--bd);text-transform:none;letter-spacing:0.04em">Install App</button><button type="button" class="hdr-ic-btn is-ok" id="rf" title="Synced — click to sync" aria-label="Synced with Google Sheet. Click to sync"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/><path d="m9 12 2 2 4-4"/></svg></button></div></div><div class="brand"><h1>CHOPPERS</h1><div class="sub">MENS WEAR</div><div id="dtWrap" style="position:relative;display:flex;align-items:center;gap:10px;margin:12px 6px 0"><div style="flex:1;height:1px;background:var(--bd)"></div><button type="button" id="dtBtn" aria-label="Bill date and time. Tap to change the date" style="background:none;border:0;padding:4px 0;margin:0;color:var(--tx);font:italic 500 16px var(--serif);letter-spacing:.02em;white-space:nowrap;cursor:pointer"><span id="dtTxt"></span></button><div style="flex:1;height:1px;background:var(--bd)"></div><input type="date" id="billDate" aria-label="Bill date" style="position:absolute;left:15%;top:0;width:70%;height:100%;opacity:0;cursor:pointer;z-index:1"></div><div id="dtNote" style="display:none;font-size:9.5px;letter-spacing:.16em;color:var(--mu);margin-top:1px"></div></div><div class="stt" id="st" role="status" aria-live="polite"></div></header>
 <nav id="nav" aria-label="Main sections"></nav>
 <main id="main-area" tabindex="-1">
 <section class="pg on" id="p-bill">
@@ -509,14 +511,14 @@ function playErrorBeep(){
 let syncQueue=[];
 try{syncQueue=JSON.parse(lsGet('cmw-queue')||'[]')}catch(e){syncQueue=[]}
 const SYNC_ICONS={
- synced:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/><path d="m9.5 13.5 2 2 4-4"/></svg>',
- syncing:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>',
- offline:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m2 2 20 20"/><path d="M5.782 5.782A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.307-.193"/><path d="M21.532 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7.008 7.008 0 0 0 10 5.07"/></svg>'
+ synced:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/><path d="m9 12 2 2 4-4"/></svg>',
+ syncing:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>',
+ offline:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.82a15 15 0 0 1 4.177-2.643"/><path d="M22 8.82a15 15 0 0 0-11.288-3.764"/><path d="m2 2 20 20"/></svg>'
 };
 function updateSyncBadge(status){
  const rf=$('rf');
  if(rf){
-  rf.classList.remove('is-ok','is-warn','is-bad','is-spin');
+  rf.classList.remove('is-ok','is-warn','is-bad','is-spin','has-q');
   if(status==='synced'){
    rf.classList.add('is-ok');
    rf.setAttribute('aria-busy','false');
@@ -532,7 +534,7 @@ function updateSyncBadge(status){
   }else if(status==='offline'){
    const qCount=syncQueue.length;
    const tip=qCount?`${qCount} bill${qCount>1?'s':''} queued — click to retry sync`:'Offline — click to retry sync';
-   rf.classList.add('is-bad');
+   rf.classList.add('is-bad');if(qCount)rf.classList.add('has-q');
    rf.setAttribute('aria-busy','false');
    rf.title=tip;
    rf.setAttribute('aria-label',tip);
@@ -3091,11 +3093,12 @@ function render(){
  if(!on){if(hb)hb.style.display='none';return}
  var okCfg=isConfigured();
  if(hb){
-  var waIcOk='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/><path d="m9 12 2 2 4-4"/></svg>';
-  var waIcSpin='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>';
-  var waIcWarn='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>';
+  var WA_GLYPH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21"/><path d="M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1"/></svg>';
+  var waIcOk=WA_GLYPH;
+  var waIcSpin=WA_GLYPH;
+  var waIcWarn=WA_GLYPH;
   hb.style.display='inline-flex';
-  hb.classList.remove('is-ok','is-warn','is-bad','is-spin');
+  hb.classList.remove('is-ok','is-warn','is-bad','is-spin','is-pulse');
   if(!okCfg){
    hb.classList.add('is-warn');
    hb.title='OpenWA setup needed — click to configure';
@@ -3107,7 +3110,7 @@ function render(){
    hb.setAttribute('aria-label','WhatsApp API needs QR scan');
    hb.innerHTML=waIcWarn;
   }else if(lastSessionState==='initializing'||lastSessionState==='authenticating'){
-   hb.classList.add('is-warn','is-spin');
+   hb.classList.add('is-warn','is-pulse');
    hb.title='OpenWA session starting…';
    hb.setAttribute('aria-label','WhatsApp API starting');
    hb.innerHTML=waIcSpin;
