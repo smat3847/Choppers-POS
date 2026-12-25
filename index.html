@@ -246,6 +246,27 @@ header .hdr-ic-btn.is-spin svg{animation:hdrSpin .9s linear infinite}
 #invBar .inv-ic-btn svg{width:19px;height:19px;display:block;flex:none}
 #invBar .inv-ic-btn.is-confirm{color:var(--bad);border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--card))}
 @media (min-width:901px) and (max-height:760px){body[data-tab="bill"] #p-bill>#invBar .inv-ic-btn{width:36px;height:36px;min-width:36px;min-height:36px}}
+
+/* ===== Campaign Manager & Walk-in WhatsApp prompt ===== */
+#mbox.cmp-wide{max-width:560px}
+.cmp-sec{margin-bottom:12px}
+.cmp-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.cmp-chip{background:none;border:1px solid var(--bd);color:var(--tx);border-radius:999px;padding:3px 10px;font:500 11px var(--sans);cursor:pointer;min-height:28px}
+.cmp-chip:hover{border-color:var(--tx)}
+.cmp-pick-list{max-height:190px;overflow-y:auto;border:1px solid var(--bd);border-radius:8px;margin-top:6px;padding:4px 0;background:var(--bg)}
+.cmp-pick-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid var(--bd);cursor:pointer;font-size:13px}
+.cmp-pick-row:last-child{border-bottom:0}
+.cmp-pick-row input[type="checkbox"]{width:18px;height:18px;min-height:0!important;height:18px!important;flex:none;margin:0;cursor:pointer}
+.cmp-pick-row .cp-meta{flex:1 1 auto;min-width:0;line-height:1.25}
+.cmp-img-box{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.cmp-thumb{max-width:96px;max-height:96px;border-radius:8px;border:1px solid var(--bd);object-fit:cover;display:block}
+.cmp-preview{border:1px solid var(--bd);border-radius:12px;padding:10px;background:color-mix(in srgb,var(--tx) 4%,var(--card))}
+.cmp-bubble{background:var(--card);border:1px solid var(--bd);border-radius:10px;overflow:hidden;max-width:340px}
+.cmp-bubble img{width:100%;max-height:220px;object-fit:cover;display:block}
+.cmp-bubble .cmp-txt{padding:9px 11px;font:400 13px/1.4 var(--sans);white-space:pre-wrap;overflow-wrap:anywhere;color:var(--tx)}
+.cmp-prog-wrap{height:6px;border-radius:999px;background:var(--bd);overflow:hidden;margin:8px 0 6px}
+.cmp-prog-bar{height:100%;width:0;background:var(--tx);transition:width .2s ease}
+.wa-walkin-box{margin-top:10px;padding:10px 12px;border:1px solid var(--bd);border-radius:8px;background:color-mix(in srgb,var(--tx) 3%,var(--card))}
 </style><script src="https://accounts.google.com/gsi/client" async defer></script></head><body data-tab="bill">
 <a class="skip" href="#main-area">Skip to main content</a>
 <header><div class="top"><span id="clock"></span><div class="hdr-actions"><button type="button" id="waHeaderBadge" class="hdr-ic-btn is-ok" style="display:none" title="WhatsApp API status" aria-label="WhatsApp API status"></button><button class="lnk" id="installBtn" style="display:none;color:#000;background:var(--card);padding:2px 8px;border-radius:4px;border:1px solid var(--bd);text-transform:none;letter-spacing:0.04em">Install App</button><button type="button" class="hdr-ic-btn is-ok" id="rf" title="Synced — click to sync" aria-label="Synced with Google Sheet. Click to sync"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/><path d="m9 12 2 2 4-4"/></svg></button></div></div><div class="brand"><h1>CHOPPERS</h1><div class="sub">MENS WEAR</div><div id="dtWrap" style="position:relative;display:flex;align-items:center;gap:10px;margin:12px 6px 0"><div style="flex:1;height:1px;background:var(--bd)"></div><button type="button" id="dtBtn" aria-label="Bill date and time. Tap to change the date" style="background:none;border:0;padding:4px 0;margin:0;color:var(--tx);font:italic 500 16px var(--serif);letter-spacing:.02em;white-space:nowrap;cursor:pointer"><span id="dtTxt"></span></button><div style="flex:1;height:1px;background:var(--bd)"></div><input type="date" id="billDate" aria-label="Bill date" style="position:absolute;left:15%;top:0;width:70%;height:100%;opacity:0;cursor:pointer;z-index:1"></div><div id="dtNote" style="display:none;font-size:9.5px;letter-spacing:.16em;color:var(--mu);margin-top:1px"></div></div><div class="stt" id="st" role="status" aria-live="polite"></div></header>
@@ -368,6 +389,7 @@ header .hdr-ic-btn.is-spin svg{animation:hdrSpin .9s linear infinite}
 <button class="btn big" id="waNext" type="button">Send today's invoices</button>
 <div class="mu" id="waAutoMsg" style="margin-top:8px;min-height:18px" aria-live="polite"></div>
 <button class="btn g big" id="waStop" type="button" style="display:none;margin-top:8px">Stop</button>
+<button class="btn g big" id="waCampBtn" type="button" style="margin-top:8px">Campaign Manager</button>
 <label style="display:flex;align-items:center;gap:10px;text-transform:none;font-size:13px;color:var(--tx);cursor:pointer;margin-top:10px"><input type="checkbox" id="waAutoCheckout" style="width:20px;height:20px;min-height:0"><span>Auto-send purchase greeting + Invoice PDF via OpenWA immediately on checkout</span></label>
 <label style="display:flex;align-items:center;gap:10px;text-transform:none;font-size:13px;color:var(--tx);cursor:pointer;margin-top:8px"><input type="checkbox" id="waAuto" style="width:20px;height:20px;min-height:0"><span>Auto-send all pending invoices in sequence when clicking Send</span></label>
 <div id="waList" style="margin-top:10px"></div>
@@ -472,7 +494,11 @@ function loadTok(){try{const raw=lsGet('cmw-tok')||sessionStorage.getItem('cmw-t
 
 // --- Synthesized Audio Chime for Instant Barcode Scan Feedback ---
 let audioCtx=null;
+function haptic(pattern){
+ try{if(navigator.vibrate)navigator.vibrate(pattern)}catch(e){}
+}
 function playBeep(){
+ haptic(30);
  if(S.cfg.beep===false)return;
  try{
   if(!audioCtx&&(window.AudioContext||window.webkitAudioContext))audioCtx=new(window.AudioContext||window.webkitAudioContext)();
@@ -489,6 +515,7 @@ function playBeep(){
  }catch(e){}
 }
 function playErrorBeep(){
+ haptic([40,60,40]);
  if(S.cfg.beep===false)return;
  try{
   if(!audioCtx&&(window.AudioContext||window.webkitAudioContext))audioCtx=new(window.AudioContext||window.webkitAudioContext)();
@@ -2044,12 +2071,27 @@ function thermalBody(b,noPage){
   (m.note?`<div style="margin-top:1.2mm;font-size:${small}mm;text-align:center;font-weight:400">${esc(m.note)}</div>`:'')+
   `</div></div></div>`;
 }
+function cleanPhone10(raw){
+ let d=String(raw||'').replace(/\D/g,'');
+ if(d.length===12&&d.startsWith('91'))d=d.slice(2);
+ else if(d.length>10&&d.endsWith(d.slice(-10))&&d.startsWith('91'))d=d.slice(-10);
+ return d;
+}
 function showReceipt(b){
  S.lastBillPrinted=b;
  if($('reprintBtn'))$('reprintBtn').style.display='';
  const waOn=typeof window.choppersWaEnabled==='function'&&window.choppersWaEnabled();
+ $('mbox').classList.remove('cmp-wide');
  $('mbox').innerHTML=`<h2>Receipt · ${esc(b.inv)}</h2>
   <div style="display:flex;justify-content:center;overflow:auto;padding:2px 0 10px">${thermalBody(b,true)}</div>
+  <div id="mwaWalkin" class="wa-walkin-box" style="display:none">
+   <label for="mwaPhone" style="margin-bottom:6px">Enter WhatsApp number for this invoice (one-time send)</label>
+   <div style="display:flex;gap:8px;align-items:center">
+    <input id="mwaPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="10-digit mobile number" style="flex:1 1 auto;min-width:0">
+    <button class="btn" id="mwaSendTo" type="button" style="flex:0 0 auto;min-height:44px;white-space:nowrap">Send PDF</button>
+   </div>
+   <div id="mwaWalkinSt" class="mu" style="margin-top:6px;font-size:12px" aria-live="polite"></div>
+  </div>
   <div class="row" style="margin-top:10px;gap:10px">
    <button class="btn big" id="mp" style="flex:1">Print Receipt</button>
    ${waOn?'<button class="btn g big" id="mwa" style="flex:1">WhatsApp PDF</button>':''}
@@ -2058,8 +2100,38 @@ function showReceipt(b){
  $('modal').classList.add('on');
  $('mc').onclick=()=>$('modal').classList.remove('on');
  $('mp').onclick=()=>printInvoice(b);
+ const sendOneTime=async()=>{
+  if(typeof window.choppersWaSendBill!=='function')return toast('OpenWA module not ready');
+  const inp=$('mwaPhone'),st=$('mwaWalkinSt'),sb=$('mwaSendTo');
+  const ph=cleanPhone10(inp?inp.value:'');
+  if(ph.length!==10){if(st)st.innerHTML='<span style="color:var(--bad)">Enter a valid 10-digit mobile number.</span>';if(inp)inp.focus();return}
+  if(inp)inp.value=ph;
+  if(sb){sb.disabled=true;sb.classList.add('loading')}
+  if(st)st.textContent='Sending Invoice PDF to +91 '+ph+'…';
+  try{
+   const tmpBill=Object.assign({},b,{phone:ph});
+   const r=await window.choppersWaSendBill(tmpBill,true);
+   if(r.ok){
+    if(st)st.innerHTML='<span style="color:var(--ok);font-weight:600">Invoice PDF sent to +91 '+esc(ph)+' ✓</span>';
+    toast('Invoice PDF sent to +91 '+ph+' ✓');
+   }else{
+    if(st)st.innerHTML='<span style="color:var(--bad)">Not sent: '+esc(r.error)+'</span>';
+    toast('Not sent: '+r.error);
+   }
+  }finally{if(sb){sb.disabled=false;sb.classList.remove('loading')}}
+ };
+ if($('mwaSendTo'))$('mwaSendTo').onclick=sendOneTime;
+ if($('mwaPhone'))$('mwaPhone').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();sendOneTime()}});
  if($('mwa'))$('mwa').onclick=async()=>{
-  if(!b.phone)return toast('No mobile number on this bill');
+  if(!b.phone){
+   const box=$('mwaWalkin');
+   if(box){
+    const opening=box.style.display==='none';
+    box.style.display=opening?'block':'none';
+    if(opening&&$('mwaPhone'))setTimeout(()=>$('mwaPhone').focus(),40);
+   }
+   return;
+  }
   if(typeof window.choppersWaSendBill!=='function')return toast('OpenWA module not ready');
   const btn=$('mwa');btn.disabled=true;btn.classList.add('loading');
   try{
@@ -2068,7 +2140,7 @@ function showReceipt(b){
   }finally{btn.disabled=false;btn.classList.remove('loading')}
  };
 }
-$('modal').onclick=e=>{if(e.target.id==='modal'){if(typeof stopCamScan==='function')stopCamScan();$('modal').classList.remove('on')}};
+$('modal').onclick=e=>{if(e.target.id==='modal'){if(typeof stopCamScan==='function')stopCamScan();if(typeof window.choppersCampOnClose==='function')window.choppersCampOnClose();$('mbox').classList.remove('cmp-wide');$('modal').classList.remove('on')}};
 
 /* inventory */
 const pf=['pSku','pName','pCat','pPrice','pTax'];
@@ -3323,6 +3395,309 @@ $$('nav').addEventListener('click',function(){setTimeout(render,60)});
 setInterval(function(){if(isEnabled()&&document.body.dataset.tab==='set'&&!running)render()},15000);
 setInterval(function(){try{if(!isEnabled())return;var hr=+g('cmw-wa-hr','20'),now=new Date();if(now.getHours()<hr||lsGet('cmw-wa-nudge')===today())return;
  var p=pendingBills();if(p.length){lsSet('cmw-wa-nudge',today());toast(p.length+' invoice PDFs waiting to send on WhatsApp. Open Settings.')}}catch(e){}},60000);
+
+/* ---- Campaign Manager (Promotional WhatsApp Broadcasts via OpenWA) ---- */
+var campImg=null; // {base64, mimetype, dataUrl, label}
+var campRunning=false,campStopFlag=false,campWaitT=null,campWaitRes=null,campTick=null;
+var campSelected=new Set();
+var campMode='all'; // 'all' | 'pick'
+
+function validCustList(){
+ var out=[],seen={};
+ (S.customers||[]).forEach(function(cu){
+  var n=num(cu.phone||cu.id);
+  if(!n||seen[n])return;
+  seen[n]=true;
+  out.push({id:cu.id||cu.phone,name:String(cu.name||'').trim(),phone:digitsOf(cu.phone||cu.id).slice(-10),num:n});
+ });
+ return out;
+}
+function campFormatMsg(tpl,cust){
+ var first=String((cust&&cust.name)||'').trim().split(/\s+/)[0]||'there';
+ return String(tpl||'')
+  .replace(/\{name\}/g,first)
+  .replace(/\{shop\}/g,S.cfg.name||'Choppers Mens Wear');
+}
+function campRecipients(){
+ var all=validCustList();
+ if(campMode==='all')return all;
+ return all.filter(function(cu){return campSelected.has(cu.num)});
+}
+function compressCampaignImage(file){
+ return new Promise(function(resolve,reject){
+  var reader=new FileReader();
+  reader.onerror=function(){reject(new Error('Could not read image'))};
+  reader.onload=function(){
+   var img=new Image();
+   img.onerror=function(){reject(new Error('Invalid image file'))};
+   img.onload=function(){
+    var maxW=1280,w=img.width,h=img.height;
+    if(w>maxW){h=Math.round(h*(maxW/w));w=maxW}
+    var cv=document.createElement('canvas');cv.width=w;cv.height=h;
+    var ctx=cv.getContext('2d');
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);
+    ctx.drawImage(img,0,0,w,h);
+    var mime=(file.type==='image/png'&&file.size<900*1024)?'image/png':'image/jpeg';
+    var dataUrl=cv.toDataURL(mime,0.86);
+    var b64=dataUrl.split(',')[1]||'';
+    resolve({base64:b64,mimetype:mime,dataUrl:dataUrl,label:file.name||'image'});
+   };
+   img.src=String(reader.result||'');
+  };
+  reader.readAsDataURL(file);
+ });
+}
+async function postOpenWAMsg(c,endpoint,payload){
+ var url=c.base+'/sessions/'+encodeURIComponent(c.sessionId)+'/messages/'+endpoint;
+ var res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-API-Key':c.apiKey},body:JSON.stringify(payload)});
+ var data=await res.json().catch(function(){return{}});
+ return {res:res,data:data};
+}
+async function sendCampaignItem(n,text,img){
+ var c=apiCfg();
+ if(!c.base||!c.sessionId||!c.apiKey)throw new Error('OpenWA URL, Session ID, and API Key are required');
+ var attempt=async function(){
+  if(img&&img.base64){
+   return postOpenWAMsg(c,'send-image',{chatId:n+'@c.us',base64:img.base64,mimetype:img.mimetype||'image/jpeg',caption:text});
+  }
+  var out=await postOpenWAMsg(c,'send-text',{chatId:n+'@c.us',text:text});
+  if(out.res.status===404){
+   out=await postOpenWAMsg(c,'send',{chatId:n+'@c.us',text:text});
+  }
+  return out;
+ };
+ var out;
+ try{
+  out=await attempt();
+ }catch(e){
+  var err=new Error('Cannot reach OpenWA at '+c.base+' (check server & CORS)');
+  err.fatal=true;throw err;
+ }
+ if(!out.res.ok&&(out.res.status===400||out.res.status===409)){
+  var msgL=errText(out.data,out.res.status).toLowerCase();
+  if(msgL.indexOf('not active')>=0||msgL.indexOf('not ready')>=0||msgL.indexOf('disconnected')>=0||msgL.indexOf('start the session')>=0){
+   await ensureSessionReady(c,false);
+   out=await attempt();
+  }
+ }
+ if(!out.res.ok){
+  var err2=new Error(errText(out.data,out.res.status));
+  err2.status=out.res.status;
+  if(out.res.status===401||out.res.status===403)err2.fatal=true;
+  throw err2;
+ }
+ lastSessionState='ready';
+ return out.data;
+}
+function clearCampWait(){clearTimeout(campWaitT);clearInterval(campTick);campWaitT=null;campTick=null;if(campWaitRes){var r=campWaitRes;campWaitRes=null;r()}}
+function campWaitGap(sec,prefix,stEl){
+ return new Promise(function(resolve){
+  campWaitRes=resolve;
+  var left=sec;
+  if(stEl)stEl.textContent=prefix+'Next send in '+left+'s…';
+  campTick=setInterval(function(){
+   left--;
+   if(left>0&&stEl)stEl.textContent=prefix+'Next send in '+left+'s…';
+  },1000);
+  campWaitT=setTimeout(function(){clearInterval(campTick);campTick=null;campWaitT=null;campWaitRes=null;resolve()},sec*1000);
+ });
+}
+function stopCampaign(msg){
+ campStopFlag=true;campRunning=false;clearCampWait();
+ var st=$$('cmpStatus'),go=$$('cmpSend'),sb=$$('cmpStop');
+ if(sb)sb.style.display='none';
+ if(go){go.disabled=false;go.classList.remove('loading')}
+ if(st&&msg!==undefined)st.textContent=msg;
+}
+function openCampaignManager(){
+ if(!isEnabled())return toast('Turn on WhatsApp API first');
+ var all=validCustList();
+ var savedMsg=g('cmw-wa-camp-msg','Hi {name}, new arrivals are now in at {shop}! Visit us this week.');
+ var box=$$('mbox');
+ box.classList.add('cmp-wide');
+ box.innerHTML='<h2 style="margin-bottom:4px">Campaign Manager</h2>'
+  +'<div class="mu" style="margin-bottom:12px;font-size:12px">Send promotional messages or posters via OpenWA with safe pacing.</div>'
+  +'<div class="cmp-sec">'
+  +'<label>Audience</label>'
+  +'<div class="seg" id="cmpModeSeg" role="group" aria-label="Campaign audience">'
+  +'<button type="button" data-m="all" class="'+(campMode==='all'?'on':'')+'">Everyone ('+all.length+')</button>'
+  +'<button type="button" data-m="pick" class="'+(campMode==='pick'?'on':'')+'">Pick customers</button>'
+  +'</div>'
+  +'<div id="cmpPickWrap" style="display:'+(campMode==='pick'?'block':'none')+';margin-top:8px">'
+  +'<div style="display:flex;gap:8px;align-items:center">'
+  +'<input id="cmpSearch" placeholder="Search name or mobile…" autocomplete="off" style="flex:1 1 auto">'
+  +'<button type="button" class="btn g s" id="cmpSelAll" style="flex:0 0 auto;min-height:44px">All</button>'
+  +'<button type="button" class="btn g s" id="cmpSelClr" style="flex:0 0 auto;min-height:44px">Clear</button>'
+  +'</div>'
+  +'<div id="cmpPickList" class="cmp-pick-list"></div>'
+  +'</div>'
+  +'<div id="cmpCount" class="mu" style="margin-top:6px;font-size:12px"></div>'
+  +'</div>'
+  +'<div class="cmp-sec">'
+  +'<label for="cmpMsg">Message</label>'
+  +'<textarea id="cmpMsg" rows="4" style="width:100%;font:inherit;color:var(--tx);background:var(--card);border:1px solid #8c8c8c;border-radius:8px;padding:10px 12px;box-sizing:border-box">'+esc(savedMsg)+'</textarea>'
+  +'<div class="cmp-chips">'
+  +'<button type="button" class="cmp-chip" data-ins="{name}">+ {name}</button>'
+  +'<button type="button" class="cmp-chip" data-ins="{shop}">+ {shop}</button>'
+  +'</div></div>'
+  +'<div class="cmp-sec">'
+  +'<label>Promotional Image (optional)</label>'
+  +'<div class="cmp-img-box">'
+  +'<button type="button" class="btn g s" id="cmpImgBtn">Choose image</button>'
+  +'<button type="button" class="btn g s" id="cmpImgRm" style="display:'+(campImg?'inline-flex':'none')+'">Remove</button>'
+  +'<span id="cmpImgName" class="mu" style="font-size:12px">'+(campImg?esc(campImg.label):'No image selected (text only)')+'</span>'
+  +'<input type="file" id="cmpImgFile" accept="image/jpeg,image/png,image/webp" style="display:none">'
+  +'</div></div>'
+  +'<div class="cmp-sec">'
+  +'<label>Preview</label>'
+  +'<div class="cmp-preview"><div class="cmp-bubble" id="cmpPreview"></div></div>'
+  +'</div>'
+  +'<div id="cmpProg" style="display:none"><div class="cmp-prog-wrap"><div class="cmp-prog-bar" id="cmpProgBar"></div></div></div>'
+  +'<div id="cmpStatus" class="mu" style="min-height:18px;font-size:12px;margin-bottom:10px" aria-live="polite"></div>'
+  +'<div class="row" style="gap:10px;margin-bottom:0">'
+  +'<button type="button" class="btn big" id="cmpSend" style="flex:1">Send campaign</button>'
+  +'<button type="button" class="btn g big" id="cmpStop" style="display:none;flex:0 0 96px">Stop</button>'
+  +'<button type="button" class="btn g big" id="cmpClose" style="flex:0 0 90px">Close</button>'
+  +'</div>';
+ $$('modal').classList.add('on');
+
+ function renderPickList(){
+  var listEl=$$('cmpPickList');if(!listEl)return;
+  var q=($$('cmpSearch')&&$$('cmpSearch').value||'').trim().toLowerCase();
+  var hits=all.filter(function(cu){
+   if(!q)return true;
+   return (cu.name||'').toLowerCase().indexOf(q)>=0||cu.phone.indexOf(q)>=0;
+  });
+  listEl.innerHTML=hits.slice(0,200).map(function(cu){
+   var chk=campSelected.has(cu.num)?' checked':'';
+   return '<label class="cmp-pick-row"><input type="checkbox" data-num="'+esc(cu.num)+'"'+chk+'><span class="cp-meta"><b>'+esc(cu.name||'Customer')+'</b><div class="mu" style="font-size:11px">+91 '+esc(cu.phone)+'</div></span></label>';
+  }).join('')||'<div class="mu" style="padding:10px;text-align:center">No matching customers with mobile numbers.</div>';
+ }
+ function updatePreviewAndCount(){
+  var recs=campRecipients();
+  var cntEl=$$('cmpCount');
+  if(cntEl)cntEl.textContent=recs.length?('Ready to send to '+recs.length+' customer'+(recs.length===1?'':'s')+'.'):'Select at least one customer with a valid mobile number.';
+  var sendBtn=$$('cmpSend');
+  if(sendBtn&&!campRunning)sendBtn.textContent=recs.length?('Send to '+recs.length):'Send campaign';
+  var sample=recs[0]||all[0]||{name:'Arjun'};
+  var txt=campFormatMsg($$('cmpMsg')?$$('cmpMsg').value:'',sample);
+  var pv=$$('cmpPreview');
+  if(pv){
+   pv.innerHTML=(campImg?'<img src="'+campImg.dataUrl+'" alt="Campaign preview">':'')
+    +'<div class="cmp-txt">'+(txt?esc(txt):'<span class="mu">Your promotional message preview appears here…</span>')+'</div>';
+  }
+ }
+ renderPickList();updatePreviewAndCount();
+
+ $$('cmpModeSeg').onclick=function(e){
+  var b=e.target.closest('button[data-m]');if(!b)return;
+  campMode=b.dataset.m;
+  [...$$('cmpModeSeg').children].forEach(function(ch){ch.classList.toggle('on',ch.dataset.m===campMode)});
+  $$('cmpPickWrap').style.display=campMode==='pick'?'block':'none';
+  updatePreviewAndCount();
+ };
+ $$('cmpSearch').oninput=renderPickList;
+ $$('cmpPickList').onchange=function(e){
+  var cb=e.target;if(!cb||!cb.dataset.num)return;
+  if(cb.checked)campSelected.add(cb.dataset.num);else campSelected.delete(cb.dataset.num);
+  updatePreviewAndCount();
+ };
+ $$('cmpSelAll').onclick=function(){
+  var q=($$('cmpSearch')&&$$('cmpSearch').value||'').trim().toLowerCase();
+  all.forEach(function(cu){
+   if(!q||(cu.name||'').toLowerCase().indexOf(q)>=0||cu.phone.indexOf(q)>=0)campSelected.add(cu.num);
+  });
+  renderPickList();updatePreviewAndCount();
+ };
+ $$('cmpSelClr').onclick=function(){campSelected.clear();renderPickList();updatePreviewAndCount()};
+ $$('cmpMsg').oninput=function(){lsSet('cmw-wa-camp-msg',this.value);updatePreviewAndCount()};
+ box.querySelectorAll('.cmp-chip').forEach(function(ch){
+  ch.onclick=function(){
+   var ta=$$('cmpMsg'),ins=ch.dataset.ins||'';if(!ta)return;
+   var s=ta.selectionStart||0,en=ta.selectionEnd||0,v=ta.value;
+   ta.value=v.slice(0,s)+ins+v.slice(en);
+   ta.focus();ta.selectionStart=ta.selectionEnd=s+ins.length;
+   lsSet('cmw-wa-camp-msg',ta.value);updatePreviewAndCount();
+  };
+ });
+ $$('cmpImgBtn').onclick=function(){$$('cmpImgFile').click()};
+ $$('cmpImgFile').onchange=async function(e){
+  var f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  var nm=$$('cmpImgName');if(nm)nm.textContent='Optimizing image…';
+  try{
+   campImg=await compressCampaignImage(f);
+   if(nm)nm.textContent=campImg.label;
+   if($$('cmpImgRm'))$$('cmpImgRm').style.display='inline-flex';
+   updatePreviewAndCount();
+  }catch(err){
+   if(nm)nm.textContent='Could not load image';
+   toast(err.message||'Could not load image');
+  }
+ };
+ $$('cmpImgRm').onclick=function(){
+  campImg=null;
+  if($$('cmpImgRm'))$$('cmpImgRm').style.display='none';
+  if($$('cmpImgName'))$$('cmpImgName').textContent='No image selected (text only)';
+  updatePreviewAndCount();
+ };
+ $$('cmpClose').onclick=function(){
+  if(campRunning){stopCampaign('Stopped.');}
+  box.classList.remove('cmp-wide');
+  $$('modal').classList.remove('on');
+ };
+ $$('cmpStop').onclick=function(){stopCampaign('Campaign stopped.')};
+ $$('cmpSend').onclick=async function(){
+  if(campRunning)return;
+  if(!isConfigured()){
+   var det=$$('waApiDetails');if(det)det.open=true;
+   toast('Enter OpenWA URL, Session ID, and API Key in OpenWA API settings');
+   return;
+  }
+  var tpl=($$('cmpMsg')&&$$('cmpMsg').value||'').trim();
+  if(!tpl&&!campImg)return toast('Write a message or attach an image');
+  var queue=campRecipients();
+  if(!queue.length)return toast('Select at least one customer');
+  if(!confirm('Send this promotional message to '+queue.length+' customer'+(queue.length===1?'':'s')+' via WhatsApp?'))return;
+  campRunning=true;campStopFlag=false;
+  var st=$$('cmpStatus'),go=$$('cmpSend'),sb=$$('cmpStop'),pw=$$('cmpProg'),pb=$$('cmpProgBar');
+  if(go){go.disabled=true;go.classList.add('loading')}
+  if(sb)sb.style.display='';
+  if(pw)pw.style.display='block';
+  if(pb)pb.style.width='0%';
+  var sentOk=0,failed=0,gap=Math.max(3,+g('cmw-wa-gap','10')||10);
+  for(var i=0;i<queue.length;i++){
+   if(campStopFlag)break;
+   var cu=queue[i];
+   if(st)st.textContent='Sending '+(i+1)+'/'+queue.length+' to '+(cu.name||'+91 '+cu.phone)+'…';
+   try{
+    await sendCampaignItem(cu.num,campFormatMsg(tpl,cu),campImg);
+    sentOk++;
+   }catch(err){
+    failed++;
+    if(err&&err.fatal){
+     if(pb)pb.style.width=Math.round(((i+1)/queue.length)*100)+'%';
+     stopCampaign('Stopped: '+(err.message||String(err)));
+     toast('OpenWA error: '+(err.message||String(err)));
+     return;
+    }
+    toast('Skipped '+(cu.name||cu.phone)+': '+(err.message||String(err)));
+   }
+   if(pb)pb.style.width=Math.round(((i+1)/queue.length)*100)+'%';
+   if(campStopFlag)break;
+   if(i<queue.length-1){
+    var jitter=Math.floor(Math.random()*3);
+    await campWaitGap(gap+jitter,'Sent '+sentOk+(failed?' ('+failed+' failed)':'')+' · ',st);
+   }
+  }
+  if(!campStopFlag){
+   stopCampaign('Done ✓ '+sentOk+' sent'+(failed?' · '+failed+' failed':''));
+   toast('Campaign done: '+sentOk+' sent'+(failed?', '+failed+' failed':''));
+  }
+ };
+}
+if($$('waCampBtn'))$$('waCampBtn').addEventListener('click',openCampaignManager);
+window.choppersCampOnClose=function(){if(campRunning)stopCampaign('Stopped.')};
+
 window.choppersWaEnabled=isEnabled;
 window.choppersWaSendBill=sendBill;
 window.choppersBillPdfBase64=buildInvoicePdfBase64;
