@@ -165,10 +165,10 @@ nav button .ic{display:none}
 @media screen and (max-width:700px){
  html{height:100%;background:var(--bg)}
  body{position:fixed;top:0;left:0;right:0;bottom:0;width:100%;height:auto!important;min-height:0}
- nav{align-items:stretch;padding-bottom:env(safe-area-inset-bottom,0px);min-height:calc(58px + env(safe-area-inset-bottom,0px));box-sizing:border-box;background:var(--bg)}
- nav button{border-radius:0;align-self:stretch;min-height:56px}
+ nav{align-items:stretch;height:auto!important;min-height:0!important;padding:0 0 max(0px,calc(env(safe-area-inset-bottom,0px) - 16px))!important;box-sizing:border-box;background:var(--bg)}
+ nav button{border-radius:0;align-self:stretch;height:46px;min-height:46px!important;padding:4px 2px!important}
  nav button.on{border-top-color:var(--tx)}
- #toast{bottom:calc(132px + env(safe-area-inset-bottom,0px))}
+ #toast{bottom:calc(104px + max(0px,calc(env(safe-area-inset-bottom,0px) - 16px)))}
 }
 
 /* theme-matched monochrome toggle switch */
@@ -975,7 +975,7 @@ async function getData(){
   customers,
   bills:rows.map(r=>billFromRow(r)).filter(b=>b.inv&&!b.deleted).sort((a,b)=>b.ts-a.ts),
   nextNo:nextNoOf(rows),
-  cfg:{name:String(cfgRaw.name||'Choppers Mens Wear'),addr:String(cfgRaw.addr||''),phone:String(cfgRaw.phone||'').replace(/^'/,''),gst:String(cfgRaw.gst||'').replace(/^'/,''),paper:numV(cfgRaw.paper)||80,note:String(cfgRaw.note||'')}}}
+  cfg:{name:String(cfgRaw.name||'Choppers Mens Wear'),addr:String(cfgRaw.addr||''),phone:String(cfgRaw.phone||'').replace(/^'/,''),gst:String(cfgRaw.gst||'').replace(/^'/,''),paper:numV(cfgRaw.paper)||80,note:String(cfgRaw.note||''),waApiUrl:String(cfgRaw.waApiUrl||'').trim(),waSessionId:String(cfgRaw.waSessionId||'').trim(),waApiKey:String(cfgRaw.waApiKey||'').trim(),campCode:String(cfgRaw.campCode||'').replace(/^'/,'').trim()}}}
 async function findBill(no){const n=Math.round(+no);if(!n||n<1)return null;return (await findBillN(n,INV_PREFIX+n))||findBillN(n,'CMW-'+String(n).padStart(5,'0'))}
 const INV_START=83527,INV_PREFIX='S';
 const r2=x=>Math.round(x*100)/100;
@@ -1242,7 +1242,7 @@ const SERVER={getData,findBill,saveBill,updateBill,addCustomer,searchBills,delet
 
 const rpc=(fn,...a)=>(TOK&&TOK.exp>Date.now())?SERVER[fn](...a):getToken(true).then(()=>SERVER[fn](...a));
 let cacheT=null;
-function writeCache(){clearTimeout(cacheT);try{lsSet('cmw-cache',JSON.stringify({products:S.products,customers:S.customers,bills:S.bills,nextNo:S.nextNo,cfg:S.cfg}))}catch(e){}}
+function writeCache(){clearTimeout(cacheT);try{const safeCfg=Object.assign({},S.cfg);delete safeCfg.campCode;delete safeCfg.waApiKey;lsSet('cmw-cache',JSON.stringify({products:S.products,customers:S.customers,bills:S.bills,nextNo:S.nextNo,cfg:safeCfg}))}catch(e){}}
 function saveCache(){clearTimeout(cacheT);cacheT=setTimeout(()=>{if(window.requestIdleCallback)requestIdleCallback(writeCache,{timeout:3000});else writeCache()},500)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)writeCache()});
 addEventListener('pagehide',writeCache);
@@ -1277,7 +1277,7 @@ async function load(){
  S.products=d.products;S.customers=d.customers;S.bills=d.bills;S.nextNo=d.nextNo;Object.assign(S.cfg,d.cfg);
  rebuildIndexes();saveCache();
  if(!cfgLoaded){cfgLoaded=true;fillSet()}
- $('st').textContent='';R()}
+ $('st').textContent='';R();if(typeof window.choppersWaRefresh==='function')window.choppersWaRefresh()}
 function saveFile(name,data){const u=URL.createObjectURL(new Blob([data],{type:/\.html$/.test(name)?'text/html':'application/octet-stream'}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},2000);toast('Saved '+name)}
 $('rf').onclick=async()=>{updateSyncBadge('syncing');try{await drainSyncQueue();await getToken(true);await load();updateSyncBadge('synced');toast('Synced with Google Sheet')}catch(e){if(e.code==='needs_auth')showSignIn();updateSyncBadge('offline');toast('Sync notice: '+emsg(e))}};
 let lastFullSync=Date.now();
@@ -2831,7 +2831,7 @@ window.choppersSaver=start;
 })();</script>
 <script>(function(){
 var DEF='Hi {name}, thank you for shopping at {shop}! \uD83D\uDECD\uFE0F\nYour invoice {inv} for {total} is attached as a PDF.\n\nJoin our WhatsApp community for new arrivals & exclusive offers:\n{link}';
-var DEF_API='http://127.0.0.1:2785/api',DEF_SID='',DEF_KEY='';
+var DEF_API='',DEF_SID='',DEF_KEY='';
 var running=false,stopFlag=false,waitTimer=null,waitRes=null,tick=null,inFlight={},lastSessionState='';
 
 function g(k,d){var v=lsGet(k);return v===''||v==null?d:v}
@@ -2850,12 +2850,12 @@ function todaysBills(){
 function pendingBills(){var m=sentBillsMap();return todaysBills().filter(function(x){return!m[x.inv]})}
 function link(){return g('cmw-wa-link',typeof WA_URL!=='undefined'?WA_URL:'')}
 function apiBase(){
- var u=g('cmw-wa-api-url',DEF_API).trim().replace(/\/+$/,'');
+ var u=String((S.cfg&&S.cfg.waApiUrl)||g('cmw-wa-api-url',DEF_API)).trim().replace(/\/+$/,'');
  if(!u)return'';
  if(!/\/api$/i.test(u))u+='/api';
  return u;
 }
-function apiCfg(){return{base:apiBase(),sessionId:g('cmw-wa-session-id',DEF_SID).trim(),apiKey:g('cmw-wa-api-key',DEF_KEY).trim()}}
+function apiCfg(){return{base:apiBase(),sessionId:String((S.cfg&&S.cfg.waSessionId)||g('cmw-wa-session-id',DEF_SID)).trim(),apiKey:String((S.cfg&&S.cfg.waApiKey)||g('cmw-wa-api-key',DEF_KEY)).trim()}}
 function isEnabled(){return g('cmw-wa-enabled','1')!=='0'}
 function isConfigured(){var c=apiCfg();return !!(c.base&&c.sessionId&&c.apiKey)}
 function buildGreeting(b){
@@ -3271,9 +3271,9 @@ function render(){
  var invDone=list.filter(function(x){return!!sent[x.inv]});
  $$('waList').innerHTML=pend.map(function(x){return row(x,'Send PDF','',false)}).join('')+(invDone.length?'<details style="margin-top:8px"><summary class="mu" style="cursor:pointer">Sent today ('+invDone.length+')</summary>'+invDone.map(function(x){return row(x,'Resend PDF','g',true)}).join('')+'</details>':'');
  var f=function(id,v){var e=$$(id);if(e&&document.activeElement!==e)e.value=v};
- f('waApiUrl',g('cmw-wa-api-url',DEF_API));
- f('waSessionId',g('cmw-wa-session-id',DEF_SID));
- f('waApiKey',g('cmw-wa-api-key',DEF_KEY));
+ f('waApiUrl',String((S.cfg&&S.cfg.waApiUrl)||g('cmw-wa-api-url',DEF_API)));
+ f('waSessionId',String((S.cfg&&S.cfg.waSessionId)||g('cmw-wa-session-id',DEF_SID)));
+ f('waApiKey',String((S.cfg&&S.cfg.waApiKey)||g('cmw-wa-api-key',DEF_KEY)));
  f('waMsg',g('cmw-wa-msg-v2',DEF));
  f('waLink',link());
  f('waHr',g('cmw-wa-hr','20'));
@@ -3397,6 +3397,11 @@ setInterval(function(){try{if(!isEnabled())return;var hr=+g('cmw-wa-hr','20'),no
  var p=pendingBills();if(p.length){lsSet('cmw-wa-nudge',today());toast(p.length+' invoice PDFs waiting to send on WhatsApp. Open Settings.')}}catch(e){}},60000);
 
 /* ---- Campaign Manager (Promotional WhatsApp Broadcasts via OpenWA) ---- */
+function getCampCode(){
+ var raw=String((S.cfg&&S.cfg.campCode)||'').replace(/\D/g,'');
+ if(!raw)return'';
+ return raw.length<4?raw.padStart(4,'0'):raw.slice(0,4);
+}
 var campImg=null; // {base64, mimetype, dataUrl, label}
 var campRunning=false,campStopFlag=false,campWaitT=null,campWaitRes=null,campTick=null;
 var campSelected=new Set();
@@ -3553,6 +3558,14 @@ function openCampaignManager(){
   +'<div class="cmp-preview"><div class="cmp-bubble" id="cmpPreview"></div></div>'
   +'</div>'
   +'<div id="cmpProg" style="display:none"><div class="cmp-prog-wrap"><div class="cmp-prog-bar" id="cmpProgBar"></div></div></div>'
+  +'<div id="cmpAuthBox" class="wa-walkin-box" style="display:none;margin-bottom:10px">'
+  +'<label for="cmpCode" style="margin-bottom:6px">Enter 4-digit access code to send campaign</label>'
+  +'<div style="display:flex;gap:8px;align-items:center">'
+  +'<input id="cmpCode" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="••••" style="flex:1 1 auto;letter-spacing:.35em;text-align:center;font-weight:700">'
+  +'<button type="button" class="btn" id="cmpCodeGo" style="flex:0 0 auto;min-height:44px;white-space:nowrap">Confirm &amp; send</button>'
+  +'</div>'
+  +'<div id="cmpCodeErr" class="mu" style="margin-top:6px;font-size:12px;color:var(--bad)" aria-live="polite"></div>'
+  +'</div>'
   +'<div id="cmpStatus" class="mu" style="min-height:18px;font-size:12px;margin-bottom:10px" aria-live="polite"></div>'
   +'<div class="row" style="gap:10px;margin-bottom:0">'
   +'<button type="button" class="btn big" id="cmpSend" style="flex:1">Send campaign</button>'
@@ -3646,18 +3659,11 @@ function openCampaignManager(){
   $$('modal').classList.remove('on');
  };
  $$('cmpStop').onclick=function(){stopCampaign('Campaign stopped.')};
- $$('cmpSend').onclick=async function(){
+ async function runCampaignSend(){
   if(campRunning)return;
-  if(!isConfigured()){
-   var det=$$('waApiDetails');if(det)det.open=true;
-   toast('Enter OpenWA URL, Session ID, and API Key in OpenWA API settings');
-   return;
-  }
   var tpl=($$('cmpMsg')&&$$('cmpMsg').value||'').trim();
-  if(!tpl&&!campImg)return toast('Write a message or attach an image');
   var queue=campRecipients();
   if(!queue.length)return toast('Select at least one customer');
-  if(!confirm('Send this promotional message to '+queue.length+' customer'+(queue.length===1?'':'s')+' via WhatsApp?'))return;
   campRunning=true;campStopFlag=false;
   var st=$$('cmpStatus'),go=$$('cmpSend'),sb=$$('cmpStop'),pw=$$('cmpProg'),pb=$$('cmpProgBar');
   if(go){go.disabled=true;go.classList.add('loading')}
@@ -3693,11 +3699,46 @@ function openCampaignManager(){
    stopCampaign('Done ✓ '+sentOk+' sent'+(failed?' · '+failed+' failed':''));
    toast('Campaign done: '+sentOk+' sent'+(failed?', '+failed+' failed':''));
   }
+ }
+ $$('cmpSend').onclick=function(){
+  if(campRunning)return;
+  if(!isConfigured()){
+   var det=$$('waApiDetails');if(det)det.open=true;
+   toast('Enter OpenWA URL, Session ID, and API Key in OpenWA API settings');
+   return;
+  }
+  var tpl=($$('cmpMsg')&&$$('cmpMsg').value||'').trim();
+  if(!tpl&&!campImg)return toast('Write a message or attach an image');
+  var queue=campRecipients();
+  if(!queue.length)return toast('Select at least one customer');
+  if(!getCampCode())return toast('Set campCode (4 digits) in the Google Sheet Settings tab first');
+  var ab=$$('cmpAuthBox'),ce=$$('cmpCodeErr'),ci=$$('cmpCode');
+  if(ab)ab.style.display='block';
+  if(ce)ce.textContent='';
+  if(ci){ci.value='';setTimeout(function(){ci.focus()},40)}
  };
+ function verifyCampaignCode(){
+  var ci=$$('cmpCode'),ce=$$('cmpCodeErr'),ab=$$('cmpAuthBox');
+  var v=String(ci?ci.value:'').replace(/\D/g,'');
+  if(!getCampCode()||v!==getCampCode()){
+   if(typeof haptic==='function')haptic([40,60,40]);
+   if(ce)ce.textContent='Incorrect access code. Try again.';
+   if(ci){ci.value='';ci.focus()}
+   return;
+  }
+  if(typeof haptic==='function')haptic(30);
+  if(ab)ab.style.display='none';
+  if(ci)ci.value='';
+  if(ce)ce.textContent='';
+  runCampaignSend();
+ }
+ if($$('cmpCodeGo'))$$('cmpCodeGo').onclick=verifyCampaignCode;
+ if($$('cmpCode'))$$('cmpCode').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();verifyCampaignCode()}});
 }
 if($$('waCampBtn'))$$('waCampBtn').addEventListener('click',openCampaignManager);
 window.choppersCampOnClose=function(){if(campRunning)stopCampaign('Stopped.')};
 
+window.choppersWaRefresh=render;
 window.choppersWaEnabled=isEnabled;
 window.choppersWaSendBill=sendBill;
 window.choppersBillPdfBase64=buildInvoicePdfBase64;
