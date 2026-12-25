@@ -170,6 +170,15 @@ nav button .ic{display:none}
  nav button.on{border-top-color:var(--tx)}
  #toast{bottom:calc(104px + max(0px,calc(env(safe-area-inset-bottom,0px) - 16px)))}
 }
+@supports (-webkit-touch-callout: none){
+ @media screen and (max-width:700px){
+  html{height:100%!important;background:var(--bg)}
+  body{position:fixed;top:0;left:0;right:0;bottom:0;height:auto!important;min-height:0}
+  nav{padding-bottom:0!important;min-height:0!important;height:auto!important;background:var(--bg)}
+  nav button{height:48px!important;min-height:48px!important;padding:0 2px 6px!important;justify-content:center}
+  #toast{bottom:64px!important}
+ }
+}
 
 /* theme-matched monochrome toggle switch */
 .sw-wrap{display:inline-flex;align-items:center;gap:10px;flex:none}
@@ -267,6 +276,42 @@ header .hdr-ic-btn.is-spin svg{animation:hdrSpin .9s linear infinite}
 .cmp-prog-wrap{height:6px;border-radius:999px;background:var(--bd);overflow:hidden;margin:8px 0 6px}
 .cmp-prog-bar{height:100%;width:0;background:var(--tx);transition:width .2s ease}
 .wa-walkin-box{margin-top:10px;padding:10px 12px;border:1px solid var(--bd);border-radius:8px;background:color-mix(in srgb,var(--tx) 3%,var(--card))}
+
+/* ===== Redesigned WhatsApp API Card ===== */
+#waCard .wa-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#waCard .wa-head-l{min-width:0}
+#waCard .wa-head-l h2{margin:0}
+#waCard #waApiBadge{margin-top:4px;font-size:12px;line-height:1.3;color:var(--mu)}
+#waCard .wa-sum{margin:12px 0 10px;font-size:12px;color:var(--mu);line-height:1.35}
+#waCard .wa-sum:empty{display:none}
+#waCard .wa-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:4px}
+#waCard .wa-actions .btn{min-height:42px;padding:10px 10px;font-size:11px;letter-spacing:.08em;width:100%;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#waCard .wa-actions .btn:disabled{background:color-mix(in srgb,var(--tx) 8%,var(--card));border-color:var(--bd);color:var(--mu);opacity:1}
+#waCard #waAutoMsg{margin-top:6px;font-size:12px;color:var(--mu);min-height:0}
+#waCard #waAutoMsg:empty{display:none}
+#waCard #waStop{min-height:40px;padding:8px 12px;margin-top:8px}
+#waCard #waList:not(:empty){margin-top:10px;padding-top:4px;border-top:1px solid var(--bd)}
+#waCard .wa-toggles{margin-top:12px;border-top:1px solid var(--bd)}
+#waCard .wa-trow{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid var(--bd);cursor:pointer;margin:0;text-transform:none}
+#waCard .wa-trow-txt{min-width:0;line-height:1.3}
+#waCard .wa-trow-txt b{display:block;font:600 13px/1.3 var(--sans);color:var(--tx);letter-spacing:0}
+#waCard .wa-trow-txt span{display:block;font:400 11.5px/1.3 var(--sans);color:var(--mu);margin-top:1px}
+#waCard .wa-switch{position:relative;appearance:none;-webkit-appearance:none;width:40px!important;height:24px!important;min-height:24px!important;border-radius:999px;border:1.5px solid var(--bd);background:var(--bg);cursor:pointer;flex:none;margin:0;padding:0;transition:background .18s ease,border-color .18s ease}
+#waCard .wa-switch::after{content:"";position:absolute;top:50%;left:2px;width:16px;height:16px;border-radius:50%;background:var(--mu);transform:translateY(-50%);transition:transform .18s cubic-bezier(.2,.8,.2,1),background .18s ease}
+#waCard .wa-switch:checked{background:var(--tx);border-color:var(--tx)}
+#waCard .wa-switch:checked::after{transform:translate(16px,-50%);background:var(--bg)}
+#waCard .wa-switch:focus-visible{outline:2px solid var(--tx);outline-offset:2px;box-shadow:none}
+#waCard .wa-acc{border-bottom:1px solid var(--bd)}
+#waCard .wa-acc:last-child{border-bottom:0}
+#waCard .wa-acc>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;cursor:pointer;font:500 13px/1.3 var(--sans);color:var(--tx);user-select:none}
+#waCard .wa-acc>summary::-webkit-details-marker{display:none}
+#waCard .wa-acc>summary .wa-chev{width:16px;height:16px;stroke:var(--mu);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;transition:transform .2s ease}
+#waCard .wa-acc[open]>summary .wa-chev{transform:rotate(180deg)}
+#waCard .wa-acc-body{padding:2px 0 14px}
+#waCard .wa-hint{font-size:11px;line-height:1.45;color:var(--mu);margin-top:6px}
+@media (max-width:360px){
+ #waCard .wa-actions{grid-template-columns:1fr}
+}
 </style><script src="https://accounts.google.com/gsi/client" async defer></script></head><body data-tab="bill">
 <a class="skip" href="#main-area">Skip to main content</a>
 <header><div class="top"><span id="clock"></span><div class="hdr-actions"><button type="button" id="waHeaderBadge" class="hdr-ic-btn is-ok" style="display:none" title="WhatsApp API status" aria-label="WhatsApp API status"></button><button class="lnk" id="installBtn" style="display:none;color:#000;background:var(--card);padding:2px 8px;border-radius:4px;border:1px solid var(--bd);text-transform:none;letter-spacing:0.04em">Install App</button><button type="button" class="hdr-ic-btn is-ok" id="rf" title="Synced — click to sync" aria-label="Synced with Google Sheet. Click to sync"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/><path d="m9 12 2 2 4-4"/></svg></button></div></div><div class="brand"><h1>CHOPPERS</h1><div class="sub">MENS WEAR</div><div id="dtWrap" style="position:relative;display:flex;align-items:center;gap:10px;margin:12px 6px 0"><div style="flex:1;height:1px;background:var(--bd)"></div><button type="button" id="dtBtn" aria-label="Bill date and time. Tap to change the date" style="background:none;border:0;padding:4px 0;margin:0;color:var(--tx);font:italic 500 16px var(--serif);letter-spacing:.02em;white-space:nowrap;cursor:pointer"><span id="dtTxt"></span></button><div style="flex:1;height:1px;background:var(--bd)"></div><input type="date" id="billDate" aria-label="Bill date" style="position:absolute;left:15%;top:0;width:70%;height:100%;opacity:0;cursor:pointer;z-index:1"></div><div id="dtNote" style="display:none;font-size:9.5px;letter-spacing:.16em;color:var(--mu);margin-top:1px"></div></div><div class="stt" id="st" role="status" aria-live="polite"></div></header>
@@ -375,44 +420,72 @@ header .hdr-ic-btn.is-spin svg{animation:hdrSpin .9s linear infinite}
  <div class="mu" style="margin-bottom:12px"><a href="https://docs.google.com/spreadsheets/d/1-DwoI6W0R1mpZ4Gj-EHzWiTouH3GtiO7x74Hf44Mf5g" target="_blank" rel="noopener" style="color:inherit">Open Google Sheet</a></div><button class="btn" id="sSave">Save settings</button></div>
 
 <div class="card" id="waCard">
-<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px">
- <h2 style="margin:0">WhatsApp API</h2>
+<div class="wa-head">
+ <div class="wa-head-l">
+  <h2>WhatsApp API</h2>
+  <div id="waApiBadge"></div>
+ </div>
  <div class="sw-wrap" id="waToggleWrap">
   <span class="sw-lbl" id="waEnabledLbl">ON</span>
   <button type="button" id="waEnabled" class="sw" role="switch" aria-checked="true" aria-label="Toggle WhatsApp API"><span class="sw-k"></span></button>
  </div>
 </div>
-<div id="waOffNote" class="mu" style="display:none;font-size:12px">WhatsApp API is turned off. No messages, session checks, or reminders will run.</div>
+<div id="waOffNote" class="mu" style="display:none;font-size:12px;margin-top:10px">WhatsApp API is turned off. No messages, session checks, or reminders will run.</div>
 <div id="waBody">
-<div id="waApiBadge" class="mu" style="margin-bottom:8px;font-size:12px"></div>
-<div class="mu" id="waSum" style="margin-bottom:10px"></div>
-<button class="btn big" id="waNext" type="button">Send today's invoices</button>
-<div class="mu" id="waAutoMsg" style="margin-top:8px;min-height:18px" aria-live="polite"></div>
-<button class="btn g big" id="waStop" type="button" style="display:none;margin-top:8px">Stop</button>
-<button class="btn g big" id="waCampBtn" type="button" style="margin-top:8px">Campaign Manager</button>
-<label style="display:flex;align-items:center;gap:10px;text-transform:none;font-size:13px;color:var(--tx);cursor:pointer;margin-top:10px"><input type="checkbox" id="waAutoCheckout" style="width:20px;height:20px;min-height:0"><span>Auto-send purchase greeting + Invoice PDF via OpenWA immediately on checkout</span></label>
-<label style="display:flex;align-items:center;gap:10px;text-transform:none;font-size:13px;color:var(--tx);cursor:pointer;margin-top:8px"><input type="checkbox" id="waAuto" style="width:20px;height:20px;min-height:0"><span>Auto-send all pending invoices in sequence when clicking Send</span></label>
-<div id="waList" style="margin-top:10px"></div>
-<details id="waApiDetails" style="margin-top:12px"><summary class="mu" style="cursor:pointer">OpenWA API settings</summary>
-<div class="row" style="margin-top:10px">
- <div><label for="waApiUrl">OpenWA API URL</label><input id="waApiUrl" autocomplete="off" placeholder="http://127.0.0.1:2785/api"></div>
- <div><label for="waSessionId">Session ID</label><input id="waSessionId" autocomplete="off" placeholder="Ready OpenWA session UUID"></div>
-</div>
-<div class="row">
- <div><label for="waApiKey">API Key (X-API-Key)</label><div style="display:flex;gap:8px"><input id="waApiKey" type="password" autocomplete="off" placeholder="OpenWA API key" style="flex:1"><button class="btn g s" id="waKeyToggle" type="button" style="flex:0 0 auto">Show</button></div></div>
- <div><label for="waTestPhone">Test mobile (optional)</label><input id="waTestPhone" inputmode="numeric" autocomplete="off" placeholder="10-digit number for sample PDF"></div>
-</div>
-<div class="row" style="align-items:center">
- <div style="flex:0 0 auto"><button class="btn g" id="waTestBtn" type="button">Test OpenWA &amp; sample PDF</button></div>
- <div class="mu" id="waTestStatus" aria-live="polite" style="font-size:12px"></div>
-</div>
-<div class="mu">Saved locally on this device. Uses <code style="background:rgba(0,0,0,0.06);padding:2px 5px;border-radius:3px">POST /sessions/{sessionId}/messages/send-document</code> with <code style="background:rgba(0,0,0,0.06);padding:2px 5px;border-radius:3px">X-API-Key</code>.</div>
-</details>
-<details style="margin-top:12px"><summary class="mu" style="cursor:pointer">Greeting message &amp; reminder settings</summary>
-<div class="row" style="margin-top:10px"><div style="flex:1 1 100%"><label for="waMsg">Greeting caption ({name}, {shop}, {inv}, {total}, {points}, {balance}, {link} work)</label><textarea id="waMsg" rows="7" style="width:100%;font:inherit;color:var(--tx);background:var(--card);border:1px solid #8c8c8c;border-radius:8px;padding:10px 12px"></textarea></div></div>
-<div class="row"><div><label for="waLink">Community link</label><input id="waLink" autocomplete="off"></div><div style="flex:0 1 140px"><label for="waGap">Delay (seconds)</label><input id="waGap" type="number" min="3" max="120"></div><div style="flex:0 1 140px"><label for="waHr">Remind me after (hour, 0-23)</label><input id="waHr" type="number" min="0" max="23"></div></div>
-<div class="mu">Each bill with a customer mobile number is sent once with its Invoice PDF attached (you can also click Resend PDF anytime, or send from any bill's Receipt popup).</div>
-</details></div></div>
+ <div class="wa-sum" id="waSum"></div>
+ <div class="wa-actions">
+  <button class="btn" id="waNext" type="button">Send invoices</button>
+  <button class="btn g" id="waCampBtn" type="button">Campaigns</button>
+ </div>
+ <div id="waAutoMsg" aria-live="polite"></div>
+ <button class="btn g big" id="waStop" type="button" style="display:none">Stop sending</button>
+ <div id="waList"></div>
+ <div class="wa-toggles">
+  <label class="wa-trow" for="waAutoCheckout">
+   <span class="wa-trow-txt"><b>Auto-send on checkout</b><span>Greeting + Invoice PDF via OpenWA</span></span>
+   <input type="checkbox" id="waAutoCheckout" class="wa-switch">
+  </label>
+  <label class="wa-trow" for="waAuto">
+   <span class="wa-trow-txt"><b>Batch queue mode</b><span>Send all pending bills in sequence</span></span>
+   <input type="checkbox" id="waAuto" class="wa-switch">
+  </label>
+ </div>
+ <details id="waApiDetails" class="wa-acc">
+  <summary><span>OpenWA API settings</span><svg class="wa-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+  <div class="wa-acc-body">
+   <div class="row">
+    <div><label for="waApiUrl">OpenWA API URL</label><input id="waApiUrl" autocomplete="off" placeholder="https://.../api"></div>
+    <div><label for="waSessionId">Session ID</label><input id="waSessionId" autocomplete="off" placeholder="Ready OpenWA session UUID"></div>
+   </div>
+   <div class="row">
+    <div><label for="waApiKey">API Key (X-API-Key)</label><div style="display:flex;gap:8px"><input id="waApiKey" type="password" autocomplete="off" placeholder="OpenWA API key" style="flex:1"><button class="btn g s" id="waKeyToggle" type="button" style="flex:0 0 auto">Show</button></div></div>
+    <div><label for="waTestPhone">Test mobile (optional)</label><input id="waTestPhone" inputmode="numeric" autocomplete="off" placeholder="10-digit number for sample PDF"></div>
+   </div>
+   <div class="row" style="align-items:center;margin-bottom:4px">
+    <div style="flex:0 0 auto"><button class="btn g" id="waTestBtn" type="button">Test OpenWA &amp; sample PDF</button></div>
+    <div class="mu" id="waTestStatus" aria-live="polite" style="font-size:12px"></div>
+   </div>
+   <div class="wa-hint">Loaded from your Google Sheet <code>Settings</code> tab (<code>waApiUrl</code>, <code>waSessionId</code>, <code>waApiKey</code>, <code>campCode</code>).</div>
+  </div>
+ </details>
+ <details class="wa-acc">
+  <summary><span>Greeting &amp; reminder settings</span><svg class="wa-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+  <div class="wa-acc-body">
+   <div class="row">
+    <div style="flex:1 1 100%">
+     <label for="waMsg">Greeting caption</label>
+     <textarea id="waMsg" rows="5" style="width:100%;font:inherit;color:var(--tx);background:var(--card);border:1px solid #8c8c8c;border-radius:8px;padding:10px 12px;box-sizing:border-box"></textarea>
+     <div class="wa-hint">Variables: <code>{name}</code>, <code>{shop}</code>, <code>{inv}</code>, <code>{total}</code>, <code>{points}</code>, <code>{balance}</code>, <code>{link}</code></div>
+    </div>
+   </div>
+   <div class="row" style="margin-bottom:0">
+    <div><label for="waLink">Community link</label><input id="waLink" autocomplete="off"></div>
+    <div style="flex:0 1 120px"><label for="waGap">Delay (sec)</label><input id="waGap" type="number" min="3" max="120"></div>
+    <div style="flex:0 1 120px"><label for="waHr">Remind hour (0–23)</label><input id="waHr" type="number" min="0" max="23"></div>
+   </div>
+  </div>
+ </details>
+</div></div>
 <div class="card"><h2>App Permanence &amp; Offline Speed</h2>
 <div class="stat" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-bottom:14px">
  <div>STORAGE PERSISTENCE<b id="persistStatus" style="font-size:16px;margin-top:4px">Permanent</b></div>
@@ -3215,7 +3288,7 @@ function render(){
  if($$('waBody'))$$('waBody').style.display=on?'':'none';
  if($$('waOffNote'))$$('waOffNote').style.display=on?'none':'';
  var hb=$$('waHeaderBadge');
- if(!on){if(hb)hb.style.display='none';return}
+ if(!on){if(hb)hb.style.display='none';if($$('waApiBadge'))$$('waApiBadge').textContent='Disabled';return}
  var okCfg=isConfigured();
  if(hb){
   var WA_GLYPH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21"/><path d="M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1"/></svg>';
@@ -3263,7 +3336,7 @@ function render(){
  var done=list.length-pend.length;
  $$('waSum').textContent=list.length?(list.length+' bill'+(list.length>1?'s':'')+' with mobile today \u00B7 '+done+' sent \u00B7 '+pend.length+' pending'):'No bills with a customer mobile number yet today.';
  var b=$$('waNext');b.disabled=!pend.length||running;
- b.textContent=running?'Sending Invoice PDFs via OpenWA\u2026':(pend.length?'Send today\'s invoices ('+pend.length+' left)':'All invoices sent');
+ b.textContent=running?'Sending\u2026':(pend.length?'Send invoices ('+pend.length+')':'All sent');
  var row=function(x,label,cls,resend){
   var busyNow=!!inFlight[x.inv];
   return '<div class="res" style="cursor:default"><div><b>'+esc(x.name||'Customer')+' \u00B7 '+esc(x.inv)+'</b><div class="mu">+'+x.num+' \u00B7 '+fm(x.total)+'</div></div><button class="btn s '+cls+(busyNow?' loading':'')+'" type="button" data-inv="'+esc(x.inv)+'" data-r="'+(resend?'1':'0')+'"'+(busyNow?' disabled':'')+'>'+label+'</button></div>';
