@@ -296,11 +296,11 @@ header .hdr-ic-btn.is-spin svg{animation:hdrSpin .9s linear infinite}
 #waCard .wa-trow-txt{min-width:0;line-height:1.3}
 #waCard .wa-trow-txt b{display:block;font:600 13px/1.3 var(--sans);color:var(--tx);letter-spacing:0}
 #waCard .wa-trow-txt span{display:block;font:400 11.5px/1.3 var(--sans);color:var(--mu);margin-top:1px}
-#waCard .wa-switch{position:relative;appearance:none;-webkit-appearance:none;width:40px!important;height:24px!important;min-height:24px!important;border-radius:999px;border:1.5px solid var(--bd);background:var(--bg);cursor:pointer;flex:none;margin:0;padding:0;transition:background .18s ease,border-color .18s ease}
-#waCard .wa-switch::after{content:"";position:absolute;top:50%;left:2px;width:16px;height:16px;border-radius:50%;background:var(--mu);transform:translateY(-50%);transition:transform .18s cubic-bezier(.2,.8,.2,1),background .18s ease}
-#waCard .wa-switch:checked{background:var(--tx);border-color:var(--tx)}
-#waCard .wa-switch:checked::after{transform:translate(16px,-50%);background:var(--bg)}
-#waCard .wa-switch:focus-visible{outline:2px solid var(--tx);outline-offset:2px;box-shadow:none}
+#p-set .wa-switch{position:relative;appearance:none;-webkit-appearance:none;width:40px!important;height:24px!important;min-height:24px!important;border-radius:999px;border:1.5px solid var(--bd);background:var(--bg);cursor:pointer;flex:none;margin:0;padding:0;transition:background .18s ease,border-color .18s ease}
+#p-set .wa-switch::after{content:"";position:absolute;top:50%;left:2px;width:16px;height:16px;border-radius:50%;background:var(--mu);transform:translateY(-50%);transition:transform .18s cubic-bezier(.2,.8,.2,1),background .18s ease}
+#p-set .wa-switch:checked{background:var(--tx);border-color:var(--tx)}
+#p-set .wa-switch:checked::after{transform:translate(16px,-50%);background:var(--bg)}
+#p-set .wa-switch:focus-visible{outline:2px solid var(--tx);outline-offset:2px;box-shadow:none}
 #waCard .wa-acc{border-bottom:1px solid var(--bd)}
 #waCard .wa-acc:last-child{border-bottom:0}
 #waCard .wa-acc>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;cursor:pointer;font:500 13px/1.3 var(--sans);color:var(--tx);user-select:none}
@@ -311,6 +311,41 @@ header .hdr-ic-btn.is-spin svg{animation:hdrSpin .9s linear infinite}
 #waCard .wa-hint{font-size:11px;line-height:1.45;color:var(--mu);margin-top:6px}
 @media (max-width:360px){
  #waCard .wa-actions{grid-template-columns:1fr}
+}
+
+/* ===== Redesigned Settings Page ===== */
+#p-set{max-width:760px;margin:0 auto}
+#p-set>.card{padding:18px;margin-bottom:14px}
+#p-set .set-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+#p-set .set-head h2{margin:0}
+#p-set .set-link{font:500 11px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--mu);text-decoration:none;border-bottom:1px solid var(--bd);padding-bottom:2px;white-space:nowrap}
+#p-set .set-link:hover{color:var(--tx);border-bottom-color:var(--tx)}
+#p-set .set-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+#p-set .set-grid.one{grid-template-columns:1fr}
+#p-set .set-grid>div{min-width:0}
+#p-set .set-note{font-size:11.5px;line-height:1.4;color:var(--mu);margin:0 0 12px}
+#p-set .set-status{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+#p-set .set-pill{border:1px solid var(--bd);border-radius:10px;padding:10px 10px;background:var(--bg);min-width:0}
+#p-set .set-pill span{display:block;font:600 9.5px/1.2 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#p-set .set-pill b{display:block;font:600 13px/1.3 var(--sans);color:var(--tx);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#p-set .set-list{border-top:1px solid var(--bd);margin-top:4px}
+#p-set .set-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid var(--bd);margin:0;text-transform:none}
+#p-set .set-row:last-child{border-bottom:0;padding-bottom:2px}
+#p-set label.set-row{cursor:pointer}
+#p-set .set-row-txt{min-width:0;line-height:1.3}
+#p-set .set-row-txt b{display:block;font:600 13px/1.3 var(--sans);color:var(--tx);letter-spacing:0}
+#p-set .set-row-txt span{display:block;font:400 11.5px/1.3 var(--sans);color:var(--mu);margin-top:1px}
+#p-set .set-row .btn{flex:0 0 auto;min-height:38px;padding:8px 14px;font-size:11px;letter-spacing:.08em}
+#p-set .set-2btn{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#p-set .set-2btn .btn{width:100%;min-height:42px;padding:10px 10px;font-size:11px;letter-spacing:.08em;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:540px){
+ #p-set .set-grid{grid-template-columns:1fr;gap:10px}
+ #p-set .set-status{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ #p-set .set-pill{padding:8px 8px}
+ #p-set .set-pill b{font-size:11.5px}
+}
+@media (max-width:360px){
+ #p-set .set-2btn{grid-template-columns:1fr}
 }
 </style><script src="https://accounts.google.com/gsi/client" async defer></script></head><body data-tab="bill">
 <a class="skip" href="#main-area">Skip to main content</a>
@@ -410,14 +445,33 @@ header .hdr-ic-btn.is-spin svg{animation:hdrSpin .9s linear infinite}
  <div id="lInvBar" style="display:none;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 4px"></div>
  <div class="wrap" id="lWrap"><table><thead><tr><th scope="col">Item</th><th scope="col" style="text-align:right">Labels</th></tr></thead><tbody id="lb"></tbody></table></div></div></section>
 
-<section class="pg" id="p-set"><div class="card"><h2>Store &amp; receipt settings</h2>
- <div class="row"><div><label>Store name</label><input id="sName" aria-label="Shop name"></div><div><label>Phone</label><input id="sPhone" aria-label="Shop phone"></div></div>
- <div class="row"><div><label>Address</label><input id="sAddr" aria-label="Shop address"></div><div><label>GST number</label><input id="sGst" aria-label="GST number"></div></div>
- <div class="row"><div><label>Thermal paper</label><select id="sPaper" aria-label="Receipt paper width"><option value="58">58 mm</option><option value="80">80 mm</option></select></div>
- <div><label>Cashier name (this device)</label><input id="sCash" aria-label="Cashier name"></div></div>
- <div class="row"><div><label>Bill position shift (mm, this device)</label><input id="sShift" type="number" step="0.5" min="-8" max="8" value="0" inputmode="decimal" aria-label="Bill position shift in millimetres. Positive moves the print right, negative moves it left"></div><div style="align-self:end;color:var(--mu);font-size:11px;padding-bottom:8px">0 = centred. If the left margin is bigger than the right, enter a negative number (e.g. -2); if the right is bigger, enter a positive number.</div></div>
- <div class="row"><div><label>Receipt footer / return policy</label><input id="sNote" aria-label="Receipt footer message"></div></div>
- <div class="mu" style="margin-bottom:12px"><a href="https://docs.google.com/spreadsheets/d/1-DwoI6W0R1mpZ4Gj-EHzWiTouH3GtiO7x74Hf44Mf5g" target="_blank" rel="noopener" style="color:inherit">Open Google Sheet</a></div><button class="btn" id="sSave">Save settings</button></div>
+<section class="pg" id="p-set">
+<div class="card">
+ <div class="set-head">
+  <h2>Store &amp; receipt</h2>
+  <a class="set-link" href="https://docs.google.com/spreadsheets/d/1-DwoI6W0R1mpZ4Gj-EHzWiTouH3GtiO7x74Hf44Mf5g" target="_blank" rel="noopener">Open Sheet ↗</a>
+ </div>
+ <div class="set-grid">
+  <div><label for="sName">Store name</label><input id="sName" aria-label="Shop name"></div>
+  <div><label for="sPhone">Phone</label><input id="sPhone" aria-label="Shop phone"></div>
+ </div>
+ <div class="set-grid">
+  <div><label for="sAddr">Address</label><input id="sAddr" aria-label="Shop address"></div>
+  <div><label for="sGst">GST number</label><input id="sGst" aria-label="GST number"></div>
+ </div>
+ <div class="set-grid">
+  <div><label for="sPaper">Thermal paper</label><select id="sPaper" aria-label="Receipt paper width"><option value="58">58 mm</option><option value="80">80 mm</option></select></div>
+  <div><label for="sCash">Cashier name (this device)</label><input id="sCash" aria-label="Cashier name"></div>
+ </div>
+ <div class="set-grid">
+  <div><label for="sShift">Bill shift (mm)</label><input id="sShift" type="number" step="0.5" min="-8" max="8" value="0" inputmode="decimal" aria-label="Bill position shift in millimetres. Positive moves the print right, negative moves it left"></div>
+  <div style="align-self:end"><p class="set-note" style="margin:0 0 10px">0 = centred. Use negative (e.g. -2) to nudge left, positive to nudge right.</p></div>
+ </div>
+ <div class="set-grid one">
+  <div><label for="sNote">Receipt footer / return policy</label><input id="sNote" aria-label="Receipt footer message"></div>
+ </div>
+ <button class="btn big" id="sSave" style="min-height:44px">Save settings</button>
+</div>
 
 <div class="card" id="waCard">
 <div class="wa-head">
@@ -486,40 +540,50 @@ header .hdr-ic-btn.is-spin svg{animation:hdrSpin .9s linear infinite}
   </div>
  </details>
 </div></div>
-<div class="card"><h2>App Permanence &amp; Offline Speed</h2>
-<div class="stat" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-bottom:14px">
- <div>STORAGE PERSISTENCE<b id="persistStatus" style="font-size:16px;margin-top:4px">Permanent</b></div>
- <div>OFFLINE DATABASE<b id="dbStatus" style="font-size:16px;margin-top:4px">IndexedDB Active</b></div>
- <div>OFFLINE QUEUE<b id="queueStatus" style="font-size:16px;margin-top:4px">0 bills pending</b></div>
-</div>
-<div class="row" style="align-items:center;gap:16px">
- <div style="flex:1 1 240px">
-  <label style="display:flex;align-items:center;gap:10px;text-transform:none;font-size:13px;color:var(--tx);cursor:pointer">
-   <input type="checkbox" id="sBeep" style="width:20px;height:20px;min-height:0;cursor:pointer">
-   <span>Play scanner chime on successful scan</span>
+
+<div class="card">
+ <div class="set-head" style="margin-bottom:12px">
+  <h2>Device &amp; offline</h2>
+ </div>
+ <div class="set-status">
+  <div class="set-pill"><span>Storage</span><b id="persistStatus">Permanent</b></div>
+  <div class="set-pill"><span>Database</span><b id="dbStatus">IndexedDB Active</b></div>
+  <div class="set-pill"><span>Queue</span><b id="queueStatus">0 bills pending</b></div>
+ </div>
+ <div class="set-list">
+  <label class="set-row" for="sBeep">
+   <span class="set-row-txt"><b>Scanner chime</b><span>Play sound feedback on barcode scan</span></span>
+   <input type="checkbox" id="sBeep" class="wa-switch">
   </label>
+  <div class="set-row">
+   <span class="set-row-txt"><b>Appearance</b><span>Light or dark theme on this device</span></span>
+   <button class="btn g" id="themeBtn" type="button">Dark mode</button>
+  </div>
+  <div class="set-row">
+   <span class="set-row-txt"><b>Install app</b><span>Keep Choppers POS on your home screen</span></span>
+   <button class="btn g" id="installBtnSettings" type="button">Install app</button>
+  </div>
  </div>
- <div style="flex:0 0 auto">
-  <button class="btn g" id="installBtnSettings" style="min-height:44px">Install Permanent App</button>
+ <p class="set-note" style="margin:10px 0 0">Google sign-in auto-renews all day. Billing continues 100% offline if internet drops.</p>
+</div>
+
+<div class="card">
+ <div class="set-head" style="margin-bottom:10px">
+  <h2>Backup &amp; account</h2>
+ </div>
+ <p class="set-note">Export or restore products, customers, and bills as a JSON file.</p>
+ <div class="set-2btn" style="margin-bottom:12px">
+  <button class="btn" id="btnExportBackup" type="button">Export backup</button>
+  <button class="btn g" id="btnImportBackup" type="button">Restore backup</button>
+  <input type="file" id="fBackup" accept=".json" style="display:none">
+ </div>
+ <div class="set-list">
+  <div class="set-row">
+   <span class="set-row-txt"><b>Google account</b><span>Sign out on this device</span></span>
+   <button class="btn g" id="so" type="button">Sign out</button>
+  </div>
  </div>
 </div>
-<div class="mu" style="margin-top:10px"><b>All-Day Sign-in Active:</b> Google authentication now silently auto-renews in the background so you only sign in once for the entire day. The register functions 100% offline even if internet drops.</div>
-</div>
-
-<div class="card"><h2>Appearance &amp; Account</h2>
-<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:14px"><div><b>Theme</b><div class="mu">Switch the whole app between light and dark mode.</div></div><button class="btn g" id="themeBtn" type="button" style="min-height:44px">Dark mode</button></div>
-<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><div><b>Account</b><div class="mu">Sign out of Google on this device.</div></div><button class="btn g" id="so" type="button" style="min-height:44px">Sign out</button></div>
-</div>
-
-<div class="card"><h2>Disaster Recovery &amp; Data Backup</h2>
-<div class="mu" style="margin-bottom:14px">Safely export all products, customers, and bill history into a permanent JSON file. You can restore this backup anytime on this or another device.</div>
-<div style="display:flex;gap:12px;flex-wrap:wrap">
- <button class="btn" id="btnExportBackup">Export Store Backup (JSON)</button>
- <button class="btn g" id="btnImportBackup">Restore from Backup (JSON)</button>
- <input type="file" id="fBackup" accept=".json" style="display:none">
-</div>
-</div>
-
 </section>
 </main>
 <div id="mbar"><div class="mb-t"><span>Total</span><b id="mbTot">₹0</b></div><button class="btn" id="mbGo" type="button">Save &amp; print</button></div>
