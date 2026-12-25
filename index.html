@@ -172,11 +172,11 @@ nav button .ic{display:none}
 }
 @supports (-webkit-touch-callout: none){
  @media screen and (max-width:700px){
-  html{height:100%!important;background:var(--bg)}
-  body{position:fixed;top:0;left:0;right:0;bottom:0;height:auto!important;min-height:0}
-  nav{padding-bottom:0!important;min-height:0!important;height:auto!important;background:var(--bg)}
-  nav button{height:48px!important;min-height:48px!important;padding:0 2px 6px!important;justify-content:center}
-  #toast{bottom:64px!important}
+  html{height:100%!important;background:var(--bg)!important}
+  body{position:fixed!important;top:0!important;left:0!important;right:0!important;bottom:calc(-1 * env(safe-area-inset-bottom,0px))!important;height:auto!important;min-height:0!important;margin:0!important}
+  nav{padding:0 0 max(10px,calc(env(safe-area-inset-bottom,0px) - 18px))!important;min-height:0!important;height:auto!important;background:var(--bg)!important;border-top:1px solid var(--bd)}
+  nav button{height:46px!important;min-height:46px!important;padding:0 2px!important;justify-content:center}
+  #toast{bottom:calc(62px + max(10px,calc(env(safe-area-inset-bottom,0px) - 18px)))!important}
  }
 }
 
@@ -2055,7 +2055,7 @@ function billModel(b){
  if(b.ro)totals.push(['Round off',b.ro.toFixed(2)]);
  const paid=[['Paid by '+b.mode,b.paid.toFixed(2)]];
  if(b.due>0)paid.push(['Balance due',b.due.toFixed(2)]);
- const loyalty=(!ghost&&cu)?[...(b.earned>0?[['Points earned','+'+b.earned]]:[]),['Points balance',String(b.ptsBal!=null?b.ptsBal:(cu.points||0))]]:[];
+ const loyalty=(!ghost&&!b.walkin&&cu)?[...(b.earned>0?[['Points earned','+'+b.earned]]:[]),['Points balance',String(b.ptsBal!=null?b.ptsBal:(cu.points||0))]]:[];
  return{paper,w,ghost,name:String(S.cfg.name||'').toUpperCase(),addr:[S.cfg.addr,S.cfg.phone&&'Ph: '+S.cfg.phone,(!ghost&&S.cfg.gst)&&'GSTIN: '+S.cfg.gst].filter(Boolean),
   meta,items,pcs,totals,total:b.total.toFixed(2),paid,loyalty,note:S.cfg.note||'',join:WA_MSG};
 }
@@ -2182,8 +2182,7 @@ function showReceipt(b){
   if(sb){sb.disabled=true;sb.classList.add('loading')}
   if(st)st.textContent='Sending Invoice PDF to +91 '+ph+'…';
   try{
-   const tmpBill=Object.assign({},b,{phone:ph});
-   const r=await window.choppersWaSendBill(tmpBill,true);
+   const r=await window.choppersWaSendBill(b,true,{toPhone:ph,walkin:true});
    if(r.ok){
     if(st)st.innerHTML='<span style="color:var(--ok);font-weight:600">Invoice PDF sent to +91 '+esc(ph)+' ✓</span>';
     toast('Invoice PDF sent to +91 '+ph+' ✓');
@@ -3256,10 +3255,11 @@ async function sendInvoicePdfViaOpenWA(n,bill,opts){
  lastSessionState='ready';
  return out.data;
 }
-async function sendBill(bill,isResend){
+async function sendBill(bill,isResend,opts){
  if(!isEnabled())return{ok:false,error:'WhatsApp feature is turned off'};
- if(!bill||!bill.phone)return{ok:false,error:'No mobile number on this bill'};
- var n=num(bill.phone);if(!n)return{ok:false,error:'Invalid 10-digit mobile number'};
+ var targetPhone=(opts&&opts.toPhone)||(bill&&bill.phone)||'';
+ if(!bill||!targetPhone)return{ok:false,error:'No mobile number on this bill'};
+ var n=num(targetPhone);if(!n)return{ok:false,error:'Invalid 10-digit mobile number'};
  var invKey=bill.inv||('bill-'+Date.now());
  if(inFlight[invKey])return{ok:false,error:'Already sending '+invKey};
  if(!isConfigured()){
